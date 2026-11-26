@@ -1,0 +1,4 @@
+{
+  "_comment": "Floors for the synthetic corpus in specsearch/demo.py. Never lower one to make CI pass.",
+  "demo_titled_hit@10": 0.95
+}

@@ -1,0 +1,11 @@
+{
+  "run_id": "boavizta-dev-layout+title-bm25+rerank",
+  "corpus": "boavizta",
+  "split": "dev",
+  "chunker": "layout+title",
+  "retriever": "bm25+rerank",
+  "top_k": 50,
+  "params": {
+    "budget_chars": 4000
+  }
+}

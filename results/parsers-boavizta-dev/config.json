@@ -1,0 +1,21 @@
+{
+  "corpus": "boavizta",
+  "split": "dev",
+  "systems": [
+    "A-vendor",
+    "A-generic"
+  ],
+  "patterns": {
+    "A-vendor:dell": 10,
+    "A-vendor:lenovo": 7,
+    "A-vendor:google": 7,
+    "A-vendor:apple": 8,
+    "A-vendor:microsoft": 5,
+    "A-vendor:fairphone": 3,
+    "A-generic": 19
+  },
+  "source_sha256": {
+    "parser.py": "ac1b205258b6c12ab91a87e651a91cfb851c82582e799b29a2827aac8b9d4a1b",
+    "generic.py": "74ffd685ef3ea9cb182578b82a4d3d216bcf6558297e801aacd601dd4fd0aff7"
+  }
+}

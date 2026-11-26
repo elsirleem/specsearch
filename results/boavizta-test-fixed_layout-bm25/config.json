@@ -1,0 +1,11 @@
+{
+  "run_id": "boavizta-test-fixed_layout-bm25",
+  "corpus": "boavizta",
+  "split": "test",
+  "chunker": "fixed_layout",
+  "retriever": "bm25",
+  "top_k": 50,
+  "params": {
+    "budget_chars": 4000
+  }
+}

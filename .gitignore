@@ -1,0 +1,23 @@
+__pycache__/
+*.pyc
+.venv/
+.cache/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+*.egg-info/
+.DS_Store
+build/
+dist/
+
+CLAUDE.md
+.env
+
+# manufacturer documents are downloadable but not redistributable
+data/raw/
+data/parsed/
+# private device data, never committed
+data/private/
+
+# saved rankings: large and rebuilt by `run`; config, scores and metrics are kept
+results/*/predictions.jsonl

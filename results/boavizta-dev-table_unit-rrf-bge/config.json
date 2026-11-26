@@ -1,0 +1,11 @@
+{
+  "run_id": "boavizta-dev-table_unit-rrf-bge",
+  "corpus": "boavizta",
+  "split": "dev",
+  "chunker": "table_unit",
+  "retriever": "rrf-bge",
+  "top_k": 50,
+  "params": {
+    "budget_chars": 4000
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "corpus": "boavizta",
+  "split": "dev",
+  "chunker": "row_header+title",
+  "retriever": "rrf-bge+rerank",
+  "reader": "deepset/roberta-base-squad2",
+  "budget_chars": 4000,
+  "seconds_for_B": 264.3356199589907
+}

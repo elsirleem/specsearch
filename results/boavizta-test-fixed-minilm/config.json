@@ -1,0 +1,11 @@
+{
+  "run_id": "boavizta-test-fixed-minilm",
+  "corpus": "boavizta",
+  "split": "test",
+  "chunker": "fixed",
+  "retriever": "minilm",
+  "top_k": 50,
+  "params": {
+    "budget_chars": 4000
+  }
+}

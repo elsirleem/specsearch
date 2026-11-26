@@ -1,0 +1,11 @@
+{
+  "run_id": "boavizta-dev-row_header-rrf-minilm",
+  "corpus": "boavizta",
+  "split": "dev",
+  "chunker": "row_header",
+  "retriever": "rrf-minilm",
+  "top_k": 50,
+  "params": {
+    "budget_chars": 4000
+  }
+}

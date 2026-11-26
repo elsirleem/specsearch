@@ -1,0 +1,373 @@
+"""Builds docs/results.md from results/. No number in that file is typed by hand."""
+
+from __future__ import annotations
+
+import collections
+import json
+from pathlib import Path
+
+import numpy as np
+
+from specsearch.eval.answer_run import Answer, load_answers, net_score, outcome, tune_threshold
+from specsearch.eval.bootstrap import bootstrap_mean, paired_bootstrap
+from specsearch.eval.compare import compare, device_of, holm
+from specsearch.eval.harness import (
+    PRIMARY,
+    RESULTS_DIR,
+    in_split,
+    load_questions,
+    load_scores,
+    run_id_for,
+)
+from specsearch.ingest.corpus import boavizta_add_methods
+from specsearch.schemas import Question
+from specsearch.structured.parser import ORIGINAL_VENDORS, VENDOR_RULES
+
+Comparison = tuple[str, tuple[str, str], tuple[str, str]]
+
+
+def _metrics(run_id: str) -> dict[str, float]:
+    out: dict[str, float] = json.loads((RESULTS_DIR / run_id / "metrics.json").read_text())
+    return out
+
+
+def _runs(corpus: str, split: str) -> list[tuple[str, str]]:
+    pairs = []
+    for d in sorted(RESULTS_DIR.glob(f"{corpus}-{split}-*")):
+        cfg = json.loads((d / "config.json").read_text())
+        if (d / "metrics.json").exists():
+            pairs.append((cfg["chunker"], cfg["retriever"]))
+    return pairs
+
+
+def funnel_table(corpus: str) -> list[str]:
+    f = load_questions(corpus).funnel
+    keys = [k for k in f if ":" not in k]
+    rows = ["| Step | Count |", "|---|---:|"]
+    return rows + [f"| {k.replace('_', ' ')} | {f[k]} |" for k in sorted(keys, key=lambda k: -f[k])]
+
+
+def grid_table(corpus: str, split: str) -> list[str]:
+    runs = _runs(corpus, split)
+    retrievers = sorted({r for _, r in runs})
+    chunkers = sorted({c for c, _ in runs})
+    out = ["| chunker | " + " | ".join(retrievers) + " |", "|---|" + "---:|" * len(retrievers)]
+    for c in chunkers:
+        cells = [
+            f"{_metrics(run_id_for(corpus, split, c, r))[PRIMARY]:.3f}" if (c, r) in runs else ""
+            for r in retrievers
+        ]
+        out.append(f"| {c} | " + " | ".join(cells) + " |")
+    return out
+
+
+def detail_table(corpus: str, split: str, runs: list[tuple[str, str]]) -> list[str]:
+    cols = [PRIMARY, "hit@10", "recall@10", "mrr@10", "ndcg@10", "doc_hit@10", "evidence_lost"]
+    out = [
+        "| chunker | retriever | " + " | ".join(cols) + " | p50 ms | p95 ms | chunks |",
+        "|---|---|" + "---:|" * (len(cols) + 3),
+    ]
+    for c, r in runs:
+        run_id = run_id_for(corpus, split, c, r)
+        m, s = _metrics(run_id), load_scores(run_id)
+        ids = sorted(s)
+        mean, lo, hi = bootstrap_mean([s[i][PRIMARY] for i in ids], [device_of(i) for i in ids])
+        cells = [f"{mean:.3f} [{lo:.3f}, {hi:.3f}]"] + [f"{m[k]:.3f}" for k in cols[1:]]
+        out.append(
+            f"| {c} | {r} | " + " | ".join(cells)
+            + f" | {m['latency_p50_ms']:.1f} | {m['latency_p95_ms']:.1f} | {int(m['n_chunks'])} |"
+        )  # fmt: skip
+    return out
+
+
+def comparison_table(corpus: str, split: str, items: list[Comparison]) -> list[str]:
+    res = [
+        compare(run_id_for(corpus, split, *a), run_id_for(corpus, split, *b)) for _, a, b in items
+    ]
+    adj = holm([r["p_value"] for r in res])
+    out = [
+        "| question | A | B | A | B | difference [95% CI] | p (Holm) | CI width vs naive |",
+        "|---|---|---|---:|---:|---|---:|---:|",
+    ]
+    for (label, a, b), r, p in zip(items, res, adj, strict=True):
+        width = r["ci_high"] - r["ci_low"]
+        naive = r["naive_ci_high"] - r["naive_ci_low"]
+        ratio = f"{width / naive:.2f}x" if naive > 0 else "n/a"
+        out.append(
+            f"| {label} | {a[0]} / {a[1]} | {b[0]} / {b[1]} | {r['mean_a']:.3f} | "
+            f"{r['mean_b']:.3f} | {r['diff']:+.3f} [{r['ci_low']:+.3f}, {r['ci_high']:+.3f}] | "
+            f"{p:.4f} | {ratio} |"
+        )
+    return out
+
+
+COVERED = "Dell + Lenovo (rules in first parser)"
+NOT_COVERED = "other vendors (no rules in first parser)"
+
+
+def _vendor(q: Question) -> str:
+    return q.family.split(":")[0]
+
+
+def _groups(q: Question) -> list[str]:
+    """Answer-table rows a question belongs to, besides "all answerable"."""
+    v = _vendor(q)
+    return [COVERED, v.capitalize()] if v in ORIGINAL_VENDORS else [NOT_COVERED]
+
+
+def vendor_table(corpus: str, split: str, chunker: str, retriever: str) -> list[str]:
+    """Primary metric per vendor for one setup, next to the phase 1 baseline."""
+    info = {q.question_id: q for q in load_questions(corpus).questions}
+    runs = {
+        "chosen": load_scores(run_id_for(corpus, split, chunker, retriever)),
+        "baseline": load_scores(run_id_for(corpus, split, "fixed", "minilm")),
+    }
+    by_vendor: dict[str, list[str]] = collections.defaultdict(list)
+    for i in sorted(runs["chosen"]):
+        by_vendor[_vendor(info[i])].append(i)
+    # Parser rules may only be written from development documents, so this bounds what can be built.
+    dev_devices: dict[str, set[str]] = collections.defaultdict(set)
+    for q in in_split(list(info.values()), "dev"):
+        dev_devices[_vendor(q)].add(q.device_id)
+        dev_devices["all"].add(q.device_id)
+        if _vendor(q) not in ORIGINAL_VENDORS:
+            dev_devices[NOT_COVERED].add(q.device_id)
+    out = [
+        f"| vendor | rules first in | questions | devices | {PRIMARY} chosen [95% CI] | "
+        f"{PRIMARY} phase 1 baseline | development devices |",
+        "|---|---|---:|---:|---|---:|---:|",
+    ]
+    rows = sorted(by_vendor.items(), key=lambda kv: -len(kv[1]))
+    rows += [
+        (
+            NOT_COVERED,
+            [i for v, ids in by_vendor.items() if v not in ORIGINAL_VENDORS for i in ids],
+        ),
+        ("all", sorted(runs["chosen"])),
+    ]
+    for v, ids in rows:
+        mean, lo, hi = bootstrap_mean(
+            [runs["chosen"][i][PRIMARY] for i in ids], [device_of(i) for i in ids]
+        )
+        base = float(np.mean([runs["baseline"][i][PRIMARY] for i in ids]))
+        rules = (
+            "A"
+            if v in ORIGINAL_VENDORS
+            else "A-vendor"
+            if v in VENDOR_RULES
+            else "none"
+            if v in by_vendor
+            else ""
+        )
+        out.append(
+            f"| {v.capitalize() if v in by_vendor else v} | {rules} | {len(ids)} | "
+            f"{len({info[i].device_id for i in ids})} | {mean:.3f} [{lo:.3f}, {hi:.3f}] | "
+            f"{base:.3f} | {len(dev_devices[v])} |"
+        )
+    return out
+
+
+def provenance_table(corpus: str, split: str) -> list[str]:
+    """How the dataset says each answerable question's value was added, by parser coverage."""
+    methods = boavizta_add_methods()
+    counts: dict[str, collections.Counter[str]] = collections.defaultdict(collections.Counter)
+    for q in in_split(load_questions(corpus).questions, split):
+        counts[_groups(q)[0]][methods.get(q.device_id, "(not found)")] += 1
+    cols = sorted({m for c in counts.values() for m in c})
+    out = ["| questions | " + " | ".join(cols) + " | total |", "|---|" + "---:|" * (len(cols) + 1)]
+    for name in (COVERED, NOT_COVERED):
+        c = counts[name]
+        out.append(f"| {name} | " + " | ".join(str(c[m]) for m in cols) + f" | {sum(c.values())} |")
+    return out
+
+
+def answer_tables(corpus: str, split: str, chunker: str, retriever: str) -> list[str]:
+    qset = load_questions(corpus)
+    info = {q.question_id: q for q in qset.questions + qset.out_of_corpus}
+
+    def by_system(sp: str) -> dict[str, list[Answer]]:
+        out: dict[str, list[Answer]] = collections.defaultdict(list)
+        for a in load_answers(RESULTS_DIR / f"answers-{corpus}-{sp}-{chunker}-{retriever}"):
+            out[a.system].append(a)
+        return out
+
+    tau = {s: tune_threshold(a) for s, a in by_system("dev").items()}
+    systems = by_system(split)
+    out = [
+        "| system | questions | n | correct [95% CI] | wrong | declined | net score |",
+        "|---|---|---:|---|---:|---:|---:|",
+    ]
+    for system, answers in sorted(systems.items()):
+        groups: dict[str, list[Answer]] = {"all answerable": [a for a in answers if a.answerable]}
+        for a in groups["all answerable"]:
+            for name in _groups(info[a.question_id]):
+                groups.setdefault(name, []).append(a)
+        groups["document not in corpus"] = [a for a in answers if not a.answerable]
+        for name, items in groups.items():
+            if not items:
+                continue
+            got = [outcome(a, tau[system]) for a in items]
+            x = [float(g == "correct") for g in got]
+            mean, lo, hi = bootstrap_mean(x, [device_of(a.question_id) for a in items])
+            shown = "n/a" if not items[0].answerable else f"{mean:.3f} [{lo:.3f}, {hi:.3f}]"
+            out.append(
+                f"| {system} | {name} | {len(items)} | {shown} | "
+                f"{got.count('wrong') / len(got):.3f} | "
+                f"{got.count('abstain') / len(got):.3f} | "
+                f"{net_score(items, tau[system]):+.3f} |"
+            )
+    out += [
+        "",
+        "| comparison (correct rate) | questions | difference [95% CI] | p |",
+        "|---|---|---|---:|",
+    ]
+    for left, right in (("A", "B"), ("A", "B-oracle"), ("B-oracle", "B")):
+        ga = {a.question_id: a for a in systems[left] if a.answerable}
+        gb = {a.question_id: a for a in systems[right] if a.answerable}
+        names = sorted({g for i in ga for g in _groups(info[i])})
+        if left == "A":
+            # The parser declines every question it has no rules for, so a difference there
+            # is zero minus the other system by construction, not a measured comparison.
+            names = [n for n in names if n != NOT_COVERED]
+        for name in ["all answerable", *names]:
+            ids = [i for i in sorted(ga) if name == "all answerable" or name in _groups(info[i])]
+            r = paired_bootstrap(
+                [float(outcome(ga[i], tau[left]) == "correct") for i in ids],
+                [float(outcome(gb[i], tau[right]) == "correct") for i in ids],
+                [device_of(i) for i in ids],
+            )
+            out.append(
+                f"| {left} minus {right} | {name} | {r['diff']:+.3f} "
+                f"[{r['ci_low']:+.3f}, {r['ci_high']:+.3f}] | {r['p_value']:.4f} |"
+            )
+    return out
+
+
+def field_table(corpus: str, split: str, chunker: str, retriever: str) -> list[str]:
+    info = {q.question_id: q for q in load_questions(corpus).questions}
+    scores = load_scores(run_id_for(corpus, split, chunker, retriever))
+    groups: dict[str, list[float]] = collections.defaultdict(list)
+    for i, row in scores.items():
+        groups[info[i].field].append(row[PRIMARY])
+    out = ["| field | n | " + PRIMARY + " |", "|---|---:|---:|"]
+    return out + [
+        f"| {f} | {len(x)} | {np.mean(x):.3f} |"
+        for f, x in sorted(groups.items(), key=lambda kv: float(np.mean(kv[1])))
+    ]
+
+
+def write_report(path: Path, sections: list[tuple[str, list[str]]]) -> None:
+    body = ["# Results", "", "Generated by `specsearch report` from `results/`. Do not edit.", ""]
+    for title, lines in sections:
+        body += [f"## {title}", "", *lines, ""]
+    path.write_text("\n".join(body))
+
+
+PLANNED_PARSER_COMPARISONS: list[tuple[str, str, str, str]] = [
+    ("P1 vendor-independent parser vs retrieve-then-read", "A-generic", "B", "all answerable"),
+    ("P2 same, vendors without rules in A", "A-generic", "B", NOT_COVERED),
+    ("P3 per-vendor rules vs vendor-independent", "A-vendor", "A-generic", "all answerable"),
+    ("P4 new per-vendor rules vs retrieve-then-read", "A-vendor", "B", NOT_COVERED),
+    ("P5 cost of dropping per-vendor rules", "A", "A-generic", COVERED),
+]
+"""Fixed in docs/test-plan.md (addendum) before the parsers were scored on test."""
+
+
+def parser_tables(corpus: str, split: str, chunker: str, retriever: str) -> list[str]:
+    """Every parser and retrieve-then-read, per vendor, on the same questions."""
+    info = {q.question_id: q for q in load_questions(corpus).questions}
+    answer_run = f"answers-{corpus}-{{}}-{chunker}-{retriever}"
+
+    def load(sp: str) -> dict[str, dict[str, Answer]]:
+        out: dict[str, dict[str, Answer]] = collections.defaultdict(dict)
+        for run in (answer_run.format(sp), f"parsers-{corpus}-{sp}"):
+            for a in load_answers(RESULTS_DIR / run):
+                if a.system != "B-oracle":
+                    out[a.system][a.question_id] = a
+        return out
+
+    dev, test = load("dev"), load(split)
+    systems = ["A", "A-vendor", "A-generic", "B"]
+    tau = {s: tune_threshold(list(dev[s].values())) for s in systems}
+    ids = sorted(i for i, a in test["B"].items() if a.answerable)
+
+    def members(name: str) -> list[str]:
+        if name == "all answerable":
+            return ids
+        if name in (COVERED, NOT_COVERED):
+            return [i for i in ids if name in _groups(info[i])]
+        return [i for i in ids if _vendor(info[i]).capitalize() == name]
+
+    vendors = sorted({_vendor(info[i]).capitalize() for i in ids}, key=lambda v: -len(members(v)))
+    out = [
+        "Each cell: correct / wrong; the rest declined. Every parser is given the correct "
+        "document; B is not.",
+        "",
+        "| questions | n | " + " | ".join(systems) + " |",
+        "|---|---:|" + "---:|" * len(systems),
+    ]
+    for name in ["all answerable", COVERED, NOT_COVERED, *vendors]:
+        sel = members(name)
+        cells = []
+        for s in systems:
+            got = [outcome(test[s][i], tau[s]) for i in sel]
+            cells.append(
+                f"{got.count('correct') / len(sel):.3f} / {got.count('wrong') / len(sel):.3f}"
+            )
+        out.append(f"| {name} | {len(sel)} | " + " | ".join(cells) + " |")
+
+    out += ["", "| system | net score, all answerable | net score, " + NOT_COVERED + " |",
+            "|---|---:|---:|"]  # fmt: skip
+    for s in systems:
+        nets = [
+            net_score([test[s][i] for i in members(g)], tau[s])
+            for g in ("all answerable", NOT_COVERED)
+        ]
+        out.append(f"| {s} | {nets[0]:+.3f} | {nets[1]:+.3f} |")
+
+    res = []
+    for _, left, right, name in PLANNED_PARSER_COMPARISONS:
+        sel = members(name)
+        res.append(
+            paired_bootstrap(
+                [float(outcome(test[left][i], tau[left]) == "correct") for i in sel],
+                [float(outcome(test[right][i], tau[right]) == "correct") for i in sel],
+                [device_of(i) for i in sel],
+            )
+        )
+    adj = holm([r["p_value"] for r in res])
+    out += [
+        "",
+        "Planned comparisons (correct rate), Holm-adjusted across these five:",
+        "",
+        "| comparison | A | B | questions | n | difference [95% CI] | p (Holm) |",
+        "|---|---|---|---|---:|---|---:|",
+    ]
+    for (label, left, right, name), r, p in zip(PLANNED_PARSER_COMPARISONS, res, adj, strict=True):
+        out.append(
+            f"| {label} | {left} | {right} | {name} | {len(members(name))} | "
+            f"{r['diff']:+.3f} [{r['ci_low']:+.3f}, {r['ci_high']:+.3f}] | {p:.4f} |"
+        )
+
+    cfg = json.loads((RESULTS_DIR / f"parsers-{corpus}-{split}" / "config.json").read_text())
+    out += ["", "| parser | patterns written |", "|---|---:|"]
+    out += [f"| {k} | {v} |" for k, v in cfg["patterns"].items()]
+
+    misses: collections.Counter[tuple[str, str, str, str]] = collections.Counter()
+    for s in ("A-vendor", "A-generic"):
+        for i in ids:
+            result = outcome(test[s][i], tau[s])
+            if result != "correct":
+                misses[(s, _vendor(info[i]).capitalize(), info[i].field, result)] += 1
+    out += [
+        "",
+        "Parser misses by vendor and field:",
+        "",
+        "| system | vendor | field | wrong | declined |",
+        "|---|---|---|---:|---:|",
+    ]
+    for s, v, f in sorted({k[:3] for k in misses}):
+        out.append(
+            f"| {s} | {v} | {f} | {misses[(s, v, f, 'wrong')]} | {misses[(s, v, f, 'abstain')]} |"
+        )
+    return out

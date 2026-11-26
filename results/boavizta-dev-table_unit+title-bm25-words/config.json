@@ -1,0 +1,11 @@
+{
+  "run_id": "boavizta-dev-table_unit+title-bm25-words",
+  "corpus": "boavizta",
+  "split": "dev",
+  "chunker": "table_unit+title",
+  "retriever": "bm25-words",
+  "top_k": 50,
+  "params": {
+    "budget_chars": 4000
+  }
+}

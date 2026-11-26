@@ -1,0 +1,174 @@
+"""Command line entry points. Every stage reads and writes files, so any stage can be re-run."""
+
+from __future__ import annotations
+
+import collections
+from pathlib import Path
+
+import typer
+
+from specsearch.demo import hit_at_10
+from specsearch.eval.answer_run import run_answers, run_parsers
+from specsearch.eval.harness import PRIMARY, RESULTS_DIR
+from specsearch.eval.harness import rescore as rescore_run
+from specsearch.eval.harness import run as run_config
+from specsearch.eval.questions import build as build_questions
+from specsearch.eval.report import (
+    Comparison,
+    answer_tables,
+    comparison_table,
+    detail_table,
+    field_table,
+    funnel_table,
+    grid_table,
+    parser_tables,
+    provenance_table,
+    vendor_table,
+    write_report,
+)
+from specsearch.ingest.corpus import load_boavizta, load_private
+from specsearch.ingest.fetch import fetch_all
+from specsearch.schemas import Device
+
+app = typer.Typer(no_args_is_help=True, pretty_exceptions_enable=False)
+
+
+@app.callback()
+def main() -> None:
+    """specsearch: retrieval over device documents, measured against a structured parser."""
+
+
+def devices_for(corpus: str) -> list[Device]:
+    if corpus == "boavizta":
+        return load_boavizta()
+    if corpus == "private":
+        return load_private()
+    raise typer.BadParameter("corpus must be 'boavizta' or 'private'")
+
+
+@app.command()
+def fetch(corpus: str = "boavizta", delay: float = 1.0) -> None:
+    """Download every source document once and write data/manifest-<corpus>.jsonl."""
+    urls = [u for d in devices_for(corpus) for u in d.urls]
+    records = fetch_all(urls, delay=delay)
+    out = Path(f"data/manifest-{corpus}.jsonl")
+    if corpus == "private":
+        out = Path("data/private/manifest-private.jsonl")
+    out.write_text("".join(r.model_dump_json() + "\n" for r in records))
+    for outcome, n in collections.Counter(r.outcome for r in records).most_common():
+        typer.echo(f"{outcome:20s} {n}")
+
+
+@app.command()
+def questions(corpus: str = "boavizta") -> None:
+    """Parse the documents and build data/questions-<corpus>.json."""
+    folder = Path("data/private") if corpus == "private" else Path("data")
+    qs = build_questions(devices_for(corpus), folder / f"manifest-{corpus}.jsonl")
+    (folder / f"questions-{corpus}.json").write_text(qs.model_dump_json(indent=1))
+    for key, n in qs.funnel.items():
+        typer.echo(f"{key:40s} {n}")
+
+
+@app.command()
+def run(
+    chunkers: str = "fixed",
+    retrievers: str = "minilm",
+    split: str = "dev",
+    corpus: str = "boavizta",
+) -> None:
+    """Score every combination of comma-separated chunkers and retrievers."""
+    for c in chunkers.split(","):
+        for r in retrievers.split(","):
+            m = run_config(corpus, split, c, r)
+            typer.echo(
+                f"{c:20s} {r:18s} {PRIMARY}={m[PRIMARY]:.3f} hit@10={m['hit@10']:.3f} "
+                f"mrr={m['mrr@10']:.3f} doc@10={m['doc_hit@10']:.3f} "
+                f"lost={m['evidence_lost']:.3f} p50={m['latency_p50_ms']:.1f}ms"
+            )
+
+
+@app.command()
+def answers(chunker: str, retriever: str, split: str = "dev", corpus: str = "boavizta") -> None:
+    """Answer every question with the structured parser (A) and retrieve-then-read (B)."""
+    typer.echo(str(run_answers(corpus, split, chunker, retriever)))
+
+
+@app.command()
+def parsers(split: str = "dev", corpus: str = "boavizta") -> None:
+    """Answer every question with the parsers added later (A-vendor, A-generic)."""
+    if split == "test" and (RESULTS_DIR / f"parsers-{corpus}-test").exists():
+        raise typer.BadParameter("test questions are scored once; that run already exists")
+    typer.echo(str(run_parsers(corpus, split)))
+
+
+@app.command()
+def rescore(pattern: str = "boavizta-dev-*") -> None:
+    """Re-grade saved rankings after a grader change. Does not repeat retrieval."""
+    for d in sorted(RESULTS_DIR.glob(pattern)):
+        m = rescore_run(d)
+        typer.echo(f"{d.name:55s} {PRIMARY}={m[PRIMARY]:.3f} lost={m['evidence_lost']:.3f}")
+
+
+@app.command()
+def report(corpus: str = "boavizta") -> None:
+    """Write docs/results.md from saved runs."""
+    row, best = "row_header+title", "rrf-bge+rerank"
+    plan: list[Comparison] = [
+        ("title on row chunks", (row, "bm25"), ("row_header", "bm25")),
+        ("title on windows", ("fixed+title", "bm25"), ("fixed", "bm25")),
+        ("position-sorted text", ("fixed_layout", "bm25"), ("fixed", "bm25")),
+        ("keep numbers in tokenizer", (row, "bm25"), (row, "bm25-words")),
+        ("keyword vs MiniLM", (row, "bm25"), (row, "minilm")),
+        ("BGE vs MiniLM", (row, "bge"), (row, "minilm")),
+        ("table per chunk vs windows", ("table_unit+title", "bm25"), ("fixed+title", "bm25")),
+        ("row per chunk vs windows", (row, "bm25"), ("fixed+title", "bm25")),
+        ("row vs table per chunk", (row, "bm25"), ("table_unit+title", "bm25")),
+        ("layout chunks vs windows", ("layout+title", "bm25"), ("fixed+title", "bm25")),
+        ("hybrid vs keyword", (row, "rrf-bge"), (row, "bm25")),
+        ("reranker on hybrid", (row, best), (row, "rrf-bge")),
+        ("hybrid vs keyword, reranked", (row, best), (row, "bm25+rerank")),
+        ("rows vs windows, reranked", (row, "bm25+rerank"), ("fixed+title", "bm25+rerank")),
+        ("chosen setup vs phase 1 baseline", (row, best), ("fixed", "minilm")),
+    ]
+    test_runs = sorted({x for _, a, b in plan for x in (a, b)})
+    write_report(
+        Path("docs/results.md"),
+        [
+            ("Question funnel", funnel_table(corpus)),
+            ("Development grid (primary metric)", grid_table(corpus, "dev")),
+            ("Test set: each configuration", detail_table(corpus, "test", test_runs)),
+            ("Test set: planned comparisons", comparison_table(corpus, "test", plan)),
+            (
+                "Test set: primary metric by field, chosen setup",
+                field_table(corpus, "test", row, best),
+            ),
+            (
+                "Test set: primary metric by vendor, chosen setup",
+                vendor_table(corpus, "test", row, best),
+            ),
+            (
+                "Test set: how the dataset says its values were added",
+                provenance_table(corpus, "test"),
+            ),
+            (
+                "Test set: answers, parser against retrieval",
+                answer_tables(corpus, "test", row, best),
+            ),
+            (
+                "Test set: parsers for every vendor (added later, see test-plan.md addendum)",
+                parser_tables(corpus, "test", row, best),
+            ),
+        ],
+    )
+    typer.echo("wrote docs/results.md")
+
+
+@app.command()
+def demo() -> None:
+    """Offline smoke test on made-up devices. Not a result."""
+    typer.echo(f"synthetic hit@10, untitled chunks: {hit_at_10(titled=False):.3f}")
+    typer.echo(f"synthetic hit@10, titled chunks:   {hit_at_10(titled=True):.3f}")
+
+
+if __name__ == "__main__":
+    app()

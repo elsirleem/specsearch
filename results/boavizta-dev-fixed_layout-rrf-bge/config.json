@@ -1,0 +1,11 @@
+{
+  "run_id": "boavizta-dev-fixed_layout-rrf-bge",
+  "corpus": "boavizta",
+  "split": "dev",
+  "chunker": "fixed_layout",
+  "retriever": "rrf-bge",
+  "top_k": 50,
+  "params": {
+    "budget_chars": 4000
+  }
+}

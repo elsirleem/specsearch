@@ -1,0 +1,11 @@
+{
+  "run_id": "boavizta-test-row_header+title-rrf-bge",
+  "corpus": "boavizta",
+  "split": "test",
+  "chunker": "row_header+title",
+  "retriever": "rrf-bge",
+  "top_k": 50,
+  "params": {
+    "budget_chars": 4000
+  }
+}
