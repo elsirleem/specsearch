@@ -92,10 +92,13 @@ the offline demo with a regression floor, because documents cannot be redistribu
 evaluation cannot run there.
 
 ## ADR-12 Licences and provenance
-PyMuPDF is AGPL-3.0. Before any public release, confirm that is acceptable or replace it with
-`pypdfium2`. Boavizta data is under ODbL: attribution and share-alike apply to the dataset.
-`data/questions-boavizta.json` contains values from the
-dataset, so it is a derived database and the same terms apply to it.
+Decision: the code is under the MIT licence, and PyMuPDF (AGPL-3.0) stays. MIT is compatible
+with the AGPL, so the code can depend on it; whoever distributes the two together meets the
+AGPL for that combination. Replacing PyMuPDF with `pypdfium2` was rejected: it would change the
+parsed text and so every reported number. Boavizta data is under ODbL: attribution and
+share-alike apply to the dataset. `data/questions-boavizta.json` and
+`data/answer-key-check.csv` contain values from the dataset, so they are derived databases and
+the same terms apply to them.
 
 ## ADR-13 Parsers for every vendor
 Context: the first parser covered two vendors, so it could not be compared with retrieval on the
@@ -126,4 +129,6 @@ across runs before each call is made. The SDK is an optional extra (`.[llm]`), i
 when a call is made, so the tests and the rest of the pipeline do not need it. Chosen by the
 author: Haiku 5.5 as the cheapest test of whether an LLM reader closes the gap; a larger model
 is a later decision. Method and comparisons: test-plan.md, addendum of 30 November 2026, which
-also records the one revision of the prompt after the first development run.
+also records the two revisions made on development runs (a mean rule, then structured output).
+Consequence: on test C is right 92.0% against B's 61.3%, and retrieval is again the larger part
+of what it misses; the vendor-independent parser still beats it (results.md).

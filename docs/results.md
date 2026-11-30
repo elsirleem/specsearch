@@ -117,10 +117,10 @@ One test question from each of 20 random devices per group (seed 0), checked aga
 
 | group | sampled | checked | right | wrong | unclear | wrong or unclear [95% CI] | confirmed by author |
 |---|---:|---:|---:|---:|---:|---|---:|
-| Dell | 20 | 20 | 20 | 0 | 0 | 0.0% [0.0%, 16.1%] | 0 |
-| Lenovo | 20 | 20 | 20 | 0 | 0 | 0.0% [0.0%, 16.1%] | 0 |
-| other vendors | 20 | 20 | 19 | 1 | 0 | 5.0% [0.9%, 23.6%] | 0 |
-| all, unweighted | 60 | 60 | 59 | 1 | 0 | 1.7% [0.3%, 8.9%] | 0 |
+| Dell | 20 | 20 | 20 | 0 | 0 | 0.0% [0.0%, 16.1%] | 20 |
+| Lenovo | 20 | 20 | 20 | 0 | 0 | 0.0% [0.0%, 16.1%] | 20 |
+| other vendors | 20 | 20 | 19 | 1 | 0 | 5.0% [0.9%, 23.6%] | 20 |
+| all, unweighted | 60 | 60 | 59 | 1 | 0 | 1.7% [0.3%, 8.9%] | 60 |
 
 | check | verdict | question | expected | note |
 |---:|---|---|---|---|
@@ -274,4 +274,48 @@ Parser misses by vendor and field:
 
 ## Test set: LLM reader (added later, see test-plan.md addendum of 30 November)
 
-Not run on test questions yet (`specsearch llm-answers --split test`).
+C: `claude-haiku-5-5`, effort `low`, prompt sha256 `5e7e4a0106c1`; these answers cost $1.64 (all runs $4.21 of a $10 cap). Each cell: correct / wrong; the rest declined. C-oracle and the parser are given the correct document; B and C are not.
+
+| questions | n | B | C | C-oracle | A-generic |
+|---|---:|---:|---:|---:|---:|
+| all answerable | 2438 | 0.613 / 0.198 | 0.920 / 0.014 | 0.982 / 0.016 | 0.987 / 0.007 |
+| Dell + Lenovo (rules in first parser) | 2213 | 0.662 / 0.194 | 0.943 / 0.009 | 0.991 / 0.009 | 1.000 / 0.000 |
+| Dell | 1450 | 0.962 / 0.015 | 0.979 / 0.000 | 0.999 / 0.001 | 1.000 / 0.000 |
+| Lenovo | 763 | 0.090 / 0.533 | 0.873 / 0.026 | 0.976 / 0.024 | 1.000 / 0.000 |
+| other vendors (no rules in first parser) | 225 | 0.133 / 0.240 | 0.702 / 0.067 | 0.884 / 0.093 | 0.858 / 0.071 |
+
+| system | net score, all answerable |
+|---|---:|
+| B | +0.415 |
+| C | +0.906 |
+| C-oracle | +0.965 |
+| A-generic | +0.980 |
+
+Questions about devices not in the corpus (635): any answer is wrong. B answers 0.027 of them, C 0.014.
+
+Wrong answers of the LLM reader, by vendor and field, with the first as an example:
+
+| vendor | field | C | C-oracle | example answer | answer key |
+|---|---|---:|---:|---|---|
+| Google | yearly_tec | 13 | 13 | 6 kWh (C) | 7 kWh |
+| Lenovo | gwp_total | 12 | 18 | 79.48 kg CO2e (C) | 125.45 kg CO2e |
+| Lenovo | weight | 3 | 0 | 1.418 kg (C) | 1.12 kg |
+| Lenovo | report_date | 2 | 0 | 2019-10-31 (C) | January 2019 |
+| Lenovo | use_location | 2 | 0 | US (C) | EU |
+| Fairphone | lifetime | 1 | 1 | 3 years (C) | 5 years |
+| Asus | gwp_manufacturing_ratio | 1 | 0 | 48.9% (C) | 0.416 fraction |
+| Lenovo | screen_size | 1 | 0 | 21.5 inches (C) | 23.8 inch |
+| Google | gwp_use_ratio | 0 | 6 | 5% (C-oracle) | 0.12 fraction |
+| Dell | gwp_use_ratio | 0 | 1 | 66.1% (C-oracle) | 0.263 fraction |
+| Fairphone | gwp_manufacturing_ratio | 0 | 1 | 35.2 kg CO2 eq (C-oracle) | 0.737 fraction |
+
+Planned comparisons (correct rate), Holm-adjusted across these six:
+
+| comparison | A | B | questions | n | difference [95% CI] | p (Holm) |
+|---|---|---|---|---:|---|---:|
+| L1 LLM reader vs extractive reader | C | B | all answerable | 2438 | +0.308 [+0.269, +0.347] | 0.0012 |
+| L2 same, Dell | C | B | Dell | 1450 | +0.017 [+0.009, +0.027] | 0.0012 |
+| L3 same, Lenovo | C | B | Lenovo | 763 | +0.782 [+0.750, +0.813] | 0.0012 |
+| L4 same, other vendors | C | B | other vendors (no rules in first parser) | 225 | +0.569 [+0.507, +0.630] | 0.0012 |
+| L5 cost of retrieval for the LLM reader | C-oracle | C | all answerable | 2438 | +0.061 [+0.047, +0.076] | 0.0012 |
+| L6 vendor-independent parser vs LLM reader | A-generic | C | all answerable | 2438 | +0.066 [+0.052, +0.081] | 0.0012 |
