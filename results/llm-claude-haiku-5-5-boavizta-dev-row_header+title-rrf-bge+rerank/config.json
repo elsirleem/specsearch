@@ -7,9 +7,9 @@
   "model": "claude-haiku-5-5",
   "effort": "low",
   "max_tokens": 2048,
-  "prompt_sha256": "9abb7d956c11896b899585841b5f6bcab37289f867ab011ecd5565c80737b4a8",
-  "usd_for_these_answers": 0.8437,
+  "prompt_sha256": "546dc18202cd75dbc3a8dcf36e6694b29cbaf5a1b02862b2cce8fae74614cc5e",
+  "usd_for_these_answers": 0.8494,
   "api_calls_this_run": 2355,
-  "usd_all_runs": 0.8437,
+  "usd_all_runs": 1.6931,
   "cap_usd": 10.0
 }

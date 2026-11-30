@@ -564,15 +564,33 @@ def llm_tables(
             f"B answers {answered['B']:.3f} of them, C {answered['C']:.3f}.",
         ]
 
-    wrong = collections.Counter(
-        (_vendor(info[i]).capitalize(), runs["C"][i].text)
-        for i in ids
-        if results("C", [i]) == ["wrong"]
+    # every device has its own value, so wrong answers are counted by vendor and field
+    wrong: dict[tuple[str, str], dict[str, list[str]]] = collections.defaultdict(
+        lambda: {"C": [], "C-oracle": []}
     )
-    out += ["", "Most frequent wrong answers of C:", "", "| vendor | answer | times |"]
-    out += ["|---|---|---:|"] + [
-        f"| {v} | {_cell(t)} | {n} |" for (v, t), n in wrong.most_common(10)
+    for s in ("C", "C-oracle"):
+        for i in ids:
+            if results(s, [i]) == ["wrong"]:
+                wrong[(_vendor(info[i]).capitalize(), info[i].field)][s].append(i)
+    out += [
+        "",
+        "Wrong answers of the LLM reader, by vendor and field, with the first as an example:",
+        "",
+        "| vendor | field | C | C-oracle | example answer | answer key |",
+        "|---|---|---:|---:|---|---|",
     ]
+    for (v, f), ws in sorted(
+        wrong.items(), key=lambda kv: (-len(kv[1]["C"]), -len(kv[1]["C-oracle"]), kv[0])
+    ):
+        s = "C" if ws["C"] else "C-oracle"
+        q = info[ws[s][0]]
+        key = f"{q.gold_value:g}" if isinstance(q.gold_value, float) else q.gold_value
+        said = _cell(runs[s][q.question_id].text)
+        said = said if len(said) <= 80 else said[:79] + "…"
+        out.append(
+            f"| {v} | {f} | {len(ws['C'])} | {len(ws['C-oracle'])} | "
+            f"{said} ({s}) | {_cell(f'{key} {q.gold_unit}')} |"
+        )
 
     if not tests:
         return out

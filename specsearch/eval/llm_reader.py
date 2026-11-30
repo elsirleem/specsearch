@@ -46,8 +46,10 @@ carbon footprint reports.
 
 - Use only the excerpts, not outside knowledge.
 - The excerpts may describe several devices. Answer only for the device the question names.
-- Reply with the value and its unit as the excerpts give it, and nothing else, for example \
-"12.3 kg", "350 kg CO2e", "18%", "4 years", "US" or "2021/03/15".
+- If an estimate is given both as a mean and as a percentile or upper bound, give the mean.
+- Reply with only the value and its unit as the excerpts give it, in plain text with no \
+formatting or explanation, for example "12.3 kg", "350 kg CO2e", "18%", "4 years", "US" or \
+"2021/03/15".
 - If the excerpts do not state the value for that device, reply NOT_STATED."""
 
 PROMPT_SHA256 = hashlib.sha256(SYSTEM.encode()).hexdigest()

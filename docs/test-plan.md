@@ -116,6 +116,16 @@ evidence in the text its reader was shown.
 - **Development.** The prompt, effort level and token limit are tuned on development questions
   only. The test run refuses to start unless a development run with the same model, prompt and
   settings exists, and refuses to run a second time.
+- **Prompt revision, added after the first development run (prompt sha256 `9abb7d956c11`).**
+  Of its 57 wrong answers, 51 gave the figure Lenovo labels "Product Carbon Footprint Value",
+  which a footnote calls the 95th percentile; the dataset records the mean the footnote also
+  gives. Four gave Google's annual energy for both 115 V and 230 V; the dataset records 230 V.
+  Two were misread values, and some replies had Markdown or an explanation around the value.
+  The prompt gained one rule (an estimate given as a mean and a percentile or upper bound is
+  answered with the mean) and asks for plain text with no formatting or explanation. Both
+  parsers already read the mean, so C is given what they know. No rule was added for 230 V,
+  which the vendor-independent parser does not know either, so comparison 6 stays like for
+  like. The first run's answers are kept in the repository history.
 - **Planned comparisons.** Correct rate; paired bootstrap resampled by device, 10,000
   resamples; Holm-adjusted across these six:
   1. C minus B, all answerable questions;

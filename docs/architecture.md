@@ -125,4 +125,5 @@ tune. Replies are cached by model, settings, prompt and input, and a ledger enfo
 across runs before each call is made. The SDK is an optional extra (`.[llm]`), imported only
 when a call is made, so the tests and the rest of the pipeline do not need it. Chosen by the
 author: Haiku 5.5 as the cheapest test of whether an LLM reader closes the gap; a larger model
-is a later decision. Method and comparisons: test-plan.md, addendum of 30 November 2026.
+is a later decision. Method and comparisons: test-plan.md, addendum of 30 November 2026, which
+also records the one revision of the prompt after the first development run.
