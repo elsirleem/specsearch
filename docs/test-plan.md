@@ -180,6 +180,14 @@ against C's 92.0%.
 - **Development.** The prompt, tools, call limit and page length are tuned on development
   questions only. The test run refuses to start unless a development run with the same model,
   prompt, tools and settings exists, and refuses to run a second time.
+- **Revision, added after the first development run (prompt sha256 `8af40fceaf25`).** D
+  answered 96.7% correctly against C's 92.4%, but 3.0% wrongly against 1.0%. All 22 questions
+  C answered correctly and D wrongly were answered in one call, without a tool: 21 Lenovo
+  totals given as the headline 95th percentile instead of the mean, and one Lenovo location.
+  D also answered 11 of 287 questions about devices outside the corpus, against C's 7. The
+  tools did not cause these; the prompt did, most likely the sentence C's prompt lacks,
+  "Answer as soon as you can". It was removed, and nothing else changed. The first run's
+  answers are kept in the repository history.
 - **Planned comparisons.** Correct rate; paired bootstrap resampled by device, 10,000
   resamples; Holm-adjusted across these five:
   1. D minus C, all answerable questions: whether searching helps;

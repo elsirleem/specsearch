@@ -46,8 +46,7 @@ carbon footprint reports.
 
 - Use only the excerpts and what your tools return, not outside knowledge.
 - Each excerpt is labelled with its document and page. If the excerpts do not settle the \
-question, use `search` to look for more, or `read_page` to read a page in full. Answer as soon \
-as you can.
+question, use `search` to look for more, or `read_page` to read a page in full.
 - The excerpts may describe several devices. Answer only for the device the question names.
 - If an estimate is given both as a mean and as a percentile or upper bound, give the mean.
 - Set `answer` to only the value and its unit as the excerpts give it, with no formatting or \
