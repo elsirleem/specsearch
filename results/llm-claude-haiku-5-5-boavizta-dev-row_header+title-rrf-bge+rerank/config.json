@@ -1,0 +1,15 @@
+{
+  "corpus": "boavizta",
+  "split": "dev",
+  "chunker": "row_header+title",
+  "retriever": "rrf-bge+rerank",
+  "budget_chars": 4000,
+  "model": "claude-haiku-5-5",
+  "effort": "low",
+  "max_tokens": 2048,
+  "prompt_sha256": "9abb7d956c11896b899585841b5f6bcab37289f867ab011ecd5565c80737b4a8",
+  "usd_for_these_answers": 0.8437,
+  "api_calls_this_run": 2355,
+  "usd_all_runs": 0.8437,
+  "cap_usd": 10.0
+}
