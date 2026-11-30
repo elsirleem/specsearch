@@ -114,5 +114,5 @@ round: a list that starts with an unrelated share but ends with one is label-fir
 are paired by column only in position-sorted text; Google's "kWh/y". Then `specsearch parsers
 --split test` scored test once; it refuses to run again, and the run records a hash of both
 parser files. Consequence: the vendor-independent parser matched the per-vendor rules (see
-decisions.md). Its weak point is vendor knowledge that labels do not carry, such as which of two
+results.md). Its weak point is vendor knowledge that labels do not carry, such as which of two
 columns the dataset records.

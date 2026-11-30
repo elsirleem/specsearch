@@ -171,12 +171,9 @@ def same_value(kind: Kind, a: float | str, b: float | str) -> bool:
     return abs(a - b) <= max(REL_TOL * abs(b), 1e-9)
 
 
-def is_correct(field: str, answer_text: str, gold: float | str) -> bool:
-    """Does the answer contain exactly one distinct value, and is it the right one?"""
+def answer_values(field: str, answer_text: str) -> list[float | str]:
+    """Every value of the field's kind in an answer, in canonical units, as the grader reads it."""
     kind = FIELDS[field].kind
-    want = canonical_gold(field, gold)
-    if want is None:
-        raise ValueError(f"gold {gold!r} for {field} has no canonical form")
     # "463 kg +/- 92 kg" gives one answer and its uncertainty, not two answers
     cleaned = re.sub(
         r"(?:\+/-|\+-|\u00b1)\s*\d+(?:[.,]\d+)?\s*(?:kg\s*(?:of\s*)?co\s*2\s*e?q?|kg)?",
@@ -188,13 +185,21 @@ def is_correct(field: str, answer_text: str, gold: float | str) -> bool:
     if kind == "date":
         months = [v for v in values if len(str(v)) == 7]
         values = months or values
-    if not values:
+    if not values and kind not in ("place", "date"):
         # a table cell often holds the number alone; read it in the field's own unit
         bare = _BARE_RE.match(cleaned.strip())
-        if bare is None or isinstance(want, str):
-            return False
-        values = [_to_float(bare.group(1))]
-    return all(same_value(kind, v, want) for v in values)
+        if bare is not None:
+            values = [_to_float(bare.group(1))]
+    return values
+
+
+def is_correct(field: str, answer_text: str, gold: float | str) -> bool:
+    """Does the answer contain exactly one distinct value, and is it the right one?"""
+    want = canonical_gold(field, gold)
+    if want is None:
+        raise ValueError(f"gold {gold!r} for {field} has no canonical form")
+    values = answer_values(field, answer_text)
+    return bool(values) and all(same_value(FIELDS[field].kind, v, want) for v in values)
 
 
 def evidence_spans(field: str, text: str, gold: float | str) -> list[tuple[int, int]]:

@@ -11,6 +11,7 @@ import numpy as np
 from specsearch.eval.answer_run import Answer, load_answers, net_score, outcome, tune_threshold
 from specsearch.eval.bootstrap import bootstrap_mean, paired_bootstrap
 from specsearch.eval.compare import compare, device_of, holm
+from specsearch.eval.failures import CAUSES, READING_CAUSES, cause
 from specsearch.eval.harness import (
     PRIMARY,
     RESULTS_DIR,
@@ -18,6 +19,15 @@ from specsearch.eval.harness import (
     load_questions,
     load_scores,
     run_id_for,
+)
+from specsearch.eval.keycheck import (
+    CHECK_FILE,
+    GROUPS,
+    PER_GROUP,
+    SEED,
+    group_of_vendor,
+    read_sheet,
+    wilson,
 )
 from specsearch.ingest.corpus import boavizta_add_methods
 from specsearch.schemas import Question
@@ -181,6 +191,94 @@ def provenance_table(corpus: str, split: str) -> list[str]:
     return out
 
 
+def check_table(path: Path = CHECK_FILE) -> list[str]:
+    """The author's hand check of a fixed sample of the answer key, as far as it has got."""
+    if not path.exists():
+        return ["Not drawn yet: run `specsearch check-sample`."]
+    rows = read_sheet(path)
+    names = {"dell": "Dell", "lenovo": "Lenovo", "other": "other vendors"}
+    out = [
+        f"One test question from each of {PER_GROUP} random devices per group (seed {SEED}), "
+        "checked against the document the pipeline read. Verdicts are a first pass made while "
+        "building, which is not independent of the grader; the last column counts rows the "
+        "author has since confirmed. The interval is a 95% Wilson interval. The groups are not "
+        "weighted to the test set, so the last row is not a test-set rate.",
+        "",
+        "| group | sampled | checked | right | wrong | unclear | wrong or unclear [95% CI] "
+        "| confirmed by author |",
+        "|---|---:|---:|---:|---:|---:|---|---:|",
+    ]
+    groups = [(names[g], [r for r in rows if group_of_vendor(r["vendor"]) == g]) for g in GROUPS]
+    for name, rs in [*groups, ("all, unweighted", rows)]:
+        c = collections.Counter(r["verdict"] for r in rs)
+        n = c["right"] + c["wrong"] + c["unclear"]
+        bad = c["wrong"] + c["unclear"]
+        lo, hi = wilson(bad, n)
+        cell = f"{bad / n:.1%} [{lo:.1%}, {hi:.1%}]" if n else "-"
+        confirmed = sum(r["reviewed"] == "yes" for r in rs)
+        out.append(
+            f"| {name} | {len(rs)} | {n} | {c['right']} | {c['wrong']} | {c['unclear']} | {cell} "
+            f"| {confirmed} |"
+        )
+    flagged = [r for r in rows if r["verdict"] in ("wrong", "unclear")]
+    if flagged:
+        out += ["", "| check | verdict | question | expected | note |", "|---:|---|---|---|---|"]
+        for r in flagged:
+            cells = [r["check"], r["verdict"], r["question"], r["expected"], r["note"]]
+            out.append("| " + " | ".join(x.replace("|", "\\|") for x in cells) + " |")
+    return out
+
+
+def failure_table(corpus: str, split: str, chunker: str, retriever: str) -> list[str]:
+    """One cause for each answerable question, for retrieve-then-read (B) at its dev threshold."""
+    run = f"answers-{corpus}-{{}}-{chunker}-{retriever}"
+    tau = tune_threshold(
+        [a for a in load_answers(RESULTS_DIR / run.format("dev")) if a.system == "B"]
+    )
+    answers = {
+        a.question_id: a
+        for a in load_answers(RESULTS_DIR / run.format(split))
+        if a.system == "B" and a.answerable
+    }
+    scores = load_scores(run_id_for(corpus, split, chunker, retriever))
+    names = {"dell": "Dell", "lenovo": "Lenovo"}
+    by_group: dict[str, collections.Counter[str]] = collections.defaultdict(collections.Counter)
+    texts: dict[str, collections.Counter[str]] = collections.defaultdict(collections.Counter)
+    for q in in_split(load_questions(corpus).questions, split):
+        a = answers[q.question_id]
+        c = cause(q, a, tau, scores[q.question_id][PRIMARY] > 0)
+        by_group[names.get(_vendor(q), "other vendors")][c] += 1
+        by_group["all"][c] += 1
+        texts[c][" ".join(a.text.split())] += 1
+    cols = ["Dell", "Lenovo", "other vendors", "all"]
+    everything = by_group["all"]
+    missed = sum(n for k, n in everything.items() if not k.startswith("correct"))
+    reading = sum(n for k, n in everything.items() if k in READING_CAUSES)
+    out = [
+        "Evidence in the context means the labelled value was inside the 4,000 characters the "
+        f"reader was shown (`{PRIMARY}` of the same setup). Share of the group's questions.",
+        "",
+        f"Of {missed} answerable questions not answered correctly, {reading} "
+        f"({reading / missed:.1%}) had the evidence in the context: a reading failure, not a "
+        "retrieval one.",
+        "",
+        "| cause | " + " | ".join(cols) + " |",
+        "|---|" + "---:|" * len(cols),
+    ]
+    for key, label in CAUSES.items():
+        cells = []
+        for g in cols:
+            n, total = by_group[g][key], sum(by_group[g].values())
+            cells.append(f"{n} ({n / total:.1%})" if total else "-")
+        out.append(f"| {label} | " + " | ".join(cells) + " |")
+    out += ["", "Most frequent answers among the wrong ones with the evidence in the context:", ""]
+    out += ["| cause | answer | times |", "|---|---|---:|"]
+    for key in ("wrong_no_value", "wrong_other_value", "wrong_among_others"):
+        for text, n in texts[key].most_common(5):
+            out.append(f"| {CAUSES[key]} | {text.replace('|', chr(92) + '|')} | {n} |")
+    return out
+
+
 def answer_tables(corpus: str, split: str, chunker: str, retriever: str) -> list[str]:
     qset = load_questions(corpus)
     info = {q.question_id: q for q in qset.questions + qset.out_of_corpus}
@@ -298,7 +396,10 @@ def parser_tables(corpus: str, split: str, chunker: str, retriever: str) -> list
             return [i for i in ids if name in _groups(info[i])]
         return [i for i in ids if _vendor(info[i]).capitalize() == name]
 
-    vendors = sorted({_vendor(info[i]).capitalize() for i in ids}, key=lambda v: -len(members(v)))
+    # by size, then by name: a set's order changes between runs, so ties need a fixed order
+    vendors = sorted(
+        {_vendor(info[i]).capitalize() for i in ids}, key=lambda v: (-len(members(v)), v)
+    )
     out = [
         "Each cell: correct / wrong; the rest declined. Every parser is given the correct "
         "document; B is not.",

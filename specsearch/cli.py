@@ -9,15 +9,26 @@ import typer
 
 from specsearch.demo import hit_at_10
 from specsearch.eval.answer_run import run_answers, run_parsers
-from specsearch.eval.harness import PRIMARY, RESULTS_DIR
+from specsearch.eval.harness import PRIMARY, RESULTS_DIR, in_split, load_questions
 from specsearch.eval.harness import rescore as rescore_run
 from specsearch.eval.harness import run as run_config
+from specsearch.eval.keycheck import (
+    CHECK_FILE,
+    DOCS_DIR,
+    draw,
+    link_docs,
+    read_sheet,
+    sheet_rows,
+    write_sheet,
+)
 from specsearch.eval.questions import build as build_questions
 from specsearch.eval.report import (
     Comparison,
     answer_tables,
+    check_table,
     comparison_table,
     detail_table,
+    failure_table,
     field_table,
     funnel_table,
     grid_table,
@@ -26,8 +37,9 @@ from specsearch.eval.report import (
     vendor_table,
     write_report,
 )
-from specsearch.ingest.corpus import load_boavizta, load_private
-from specsearch.ingest.fetch import fetch_all
+from specsearch.ingest.corpus import doc_id_for, load_boavizta, load_private
+from specsearch.ingest.fetch import RAW_DIR, fetch_all
+from specsearch.ingest.parse import load_pages
 from specsearch.schemas import Device
 
 app = typer.Typer(no_args_is_help=True, pretty_exceptions_enable=False)
@@ -101,6 +113,23 @@ def parsers(split: str = "dev", corpus: str = "boavizta") -> None:
     typer.echo(str(run_parsers(corpus, split)))
 
 
+@app.command("check-sample")
+def check_sample() -> None:
+    """Draw the test sample for checking the answer key by hand (once); link its documents."""
+    if CHECK_FILE.exists():
+        n = link_docs(read_sheet(), RAW_DIR)
+        typer.echo(f"{CHECK_FILE} was drawn already and is kept; relinked {n} documents")
+        return
+    rows = sheet_rows(
+        draw(in_split(load_questions("boavizta").questions, "test")),
+        load_pages,
+        {doc_id_for(u): u for d in load_boavizta() for u in d.urls},
+    )
+    write_sheet(rows)
+    n = link_docs(rows, RAW_DIR)
+    typer.echo(f"wrote {CHECK_FILE} ({len(rows)} checks); linked {n} documents in {DOCS_DIR}")
+
+
 @app.command()
 def rescore(pattern: str = "boavizta-dev-*") -> None:
     """Re-grade saved rankings after a grader change. Does not repeat retrieval."""
@@ -151,8 +180,16 @@ def report(corpus: str = "boavizta") -> None:
                 provenance_table(corpus, "test"),
             ),
             (
+                "Test set: hand check of the answer key (see test-plan.md addendum)",
+                check_table(),
+            ),
+            (
                 "Test set: answers, parser against retrieval",
                 answer_tables(corpus, "test", row, best),
+            ),
+            (
+                "Test set: why retrieve-then-read misses (failure taxonomy)",
+                failure_table(corpus, "test", row, best),
             ),
             (
                 "Test set: parsers for every vendor (added later, see test-plan.md addendum)",

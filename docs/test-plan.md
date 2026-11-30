@@ -6,7 +6,7 @@ Written after the development runs and before any test question was scored.
 - Primary metric: `hit@4000c`, the share of questions whose evidence lies in the first 4,000
   characters retrieved. Fixed before any result was seen.
 - Setup selected on development: `row_header+title` chunks, `rrf-bge+rerank`, judged by the
-  primary metric. Rescored after two grader fixes; see docs/decisions.md.
+  primary metric. Rescored after two grader fixes.
 - Test questions are scored once. Tables are built from `results/` by `specsearch report`.
 - Significance: paired bootstrap resampled by device, 10,000 resamples, Holm-adjusted across the
   list below. Intervals are 95% percentile intervals.
@@ -66,3 +66,35 @@ and the number of patterns written per vendor.
 
 Known bias, stated with the results: the answer key keeps only values found near a field label,
 so any label-based parser is favoured over a reader.
+
+## Addendum, 27 November 2026: hand check of the answer key
+
+Written before the sample is drawn or any entry is checked. It changes no system, score or
+question.
+
+- **Sample.** `specsearch check-sample` draws 20 test devices at random from each of three
+  groups (Dell, Lenovo, the other vendors), seed 0, and one question at random from each device:
+  60 questions, one per device, so the checks are independent. It is drawn once and saved in
+  `data/answer-key-check.csv`; the command refuses to draw again. Because each device is drawn
+  with equal chance, questions on devices with few questions are slightly more likely to be
+  drawn than under a simple random sample of questions.
+- **Check.** The author opens the document the pipeline read (`data/check-docs/NN.pdf`, a link
+  to `data/raw`) and marks each entry:
+  - **right**: the document states the expected value for that field of that device;
+  - **wrong**: it states a different value, or the value belongs to another quantity,
+    configuration or device;
+  - **unclear**: the document cannot settle it.
+
+  The grader's match (`find_text`) and page are pointers to where to look, not the standard.
+- **Reported.** Counts per group, and the share not confirmed (wrong or unclear) with a 95%
+  Wilson interval. Groups are reported separately; the 60 are not weighted to the test set.
+- **No changes follow from it.** Entries found wrong or unclear are listed in results.md. The
+  answer key and the test scores stay as they are; a corrected key would be a new version,
+  reported separately.
+
+**Amended 28 November 2026, before any entry was checked.** At the author's request, a first
+pass is made while building, by reading the text around each value in the stored document and,
+where the text leaves doubt, the rendered page. That pass is not independent of the grader, so
+results.md reports it as a first pass. The author confirms a row by checking it against the
+document and setting `reviewed` to `yes`, changing the verdict if needed; confirmed rows are
+counted separately.

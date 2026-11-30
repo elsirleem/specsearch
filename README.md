@@ -5,12 +5,58 @@ it fail? The deliverable is the measurement, not an application.
 
 - Results, generated from saved runs: [docs/results.md](docs/results.md)
 - Test plan, fixed before the test set was scored: [docs/test-plan.md](docs/test-plan.md)
-- Decisions and known limits: [docs/decisions.md](docs/decisions.md)
-- Original design: [docs/design.md](docs/design.md)
 
 ## Findings
 
-To be written by the author from docs/results.md.
+Test set: 2,438 questions about 374 devices from eight vendors, scored once after the
+[test plan](docs/test-plan.md) was fixed. Every number below is in
+[results.md](docs/results.md), which is generated from saved runs.
+
+**Retrieval finds the evidence; reading it is the hard part.** The chosen setup (one table row
+per chunk with the document title, BGE and BM25 fused, then reranked) puts the labelled evidence
+inside the first 4,000 characters for 95.4% of questions [94.3%, 96.5%], against 20.1% for the
+baseline of fixed windows and MiniLM. Yet retrieve-then-read with a small extractive reader
+answers 61.3% correctly and 19.8% wrongly. Of the 944 questions it misses, 834 (88.3%) had the
+evidence in front of the reader.
+
+**The reader fails in recognisable ways.** Its most frequent wrong answers, with the evidence
+in front of it, are labels from Lenovo's assumption tables instead of the values beside them:
+"Location" 78 times, "Unit: kg" 69, "Product Lifetime" 36. Asked for a Lenovo report date, it
+answered "August 2012" 23 times: the copyright date of the methodology, from a footnote. Given the correct document instead of retrieved text, it does no better on
+Lenovo (8.7% against 9.0%), while on Dell it reaches 99.4%.
+
+**A parser does better, and on these documents it needs no per-vendor rules.** Each parser is
+given the correct document; retrieve-then-read has to find it.
+
+| System | Correct | Wrong |
+|---|---:|---:|
+| Parser with per-vendor rules (6 vendors, 40 patterns) | 98.9% | 0.0% |
+| Parser with no vendor detection (19 patterns) | 98.7% | 0.7% |
+| Retrieve-then-read | 61.3% | 19.8% |
+
+The two parsers are not significantly different (+0.2 points, p = 0.69, Holm-adjusted). The
+vendor-independent one goes wrong where vendor knowledge matters: 13 of its 16 wrong answers are
+Google's annual energy figure, which Google prints for 115 V and 230 V and the dataset records at
+230 V.
+
+**Where retrieval comes close.** On Dell's single-template reports retrieve-then-read is right
+96.2% of the time against the parser's 100%, a gap of 3.8 points [2.5, 5.3]. It falls apart on
+Lenovo (9.0%) and the other vendors (13.3%), where it is wrong more often than right.
+
+### What these results do not show
+
+- **The answer key favours parsers that read labels.** A value becomes a question only if it
+  sits near a field label in the document text; 961 values were dropped because they do not.
+- **The answer key is not an independent reading.** Its values come from the Boavizta dataset,
+  which labels all but 20 of the 2,438 test values as extracted by parsing. Agreement with it
+  shows that two extractions match.
+- **The answer key has had a first-pass check, not an independent one.** Of 60 sampled entries,
+  59 were right; in the other, the located evidence was a coincidental match in an unrelated
+  chart ([results.md](docs/results.md)).
+- **The later parsers were built after the first test scores were seen,** from development
+  documents only, with their comparisons fixed in the test plan before scoring.
+- **The reader is a small local extractive model** (`deepset/roberta-base-squad2`). An LLM
+  reader has not been run. Since reading, not retrieval, is the bottleneck, it is the next test.
 
 ## Setup
 

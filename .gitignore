@@ -21,3 +21,10 @@ data/private/
 
 # saved rankings: large and rebuilt by `run`; config, scores and metrics are kept
 results/*/predictions.jsonl
+
+# links to data/raw for the hand check of the answer key
+data/check-docs/
+
+# kept out of the repository
+docs/decisions.md
+docs/design.md
