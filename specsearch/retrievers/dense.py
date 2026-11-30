@@ -44,10 +44,25 @@ class DenseRetriever(Retriever):
             "embeddings", [MODELS[self.model][0], *texts], compute
         )
 
+    @property
+    def embeddings(self) -> np.ndarray:
+        """One normalised row per indexed chunk, in the order of `ids`."""
+        return self._emb
+
+    @property
+    def ids(self) -> list[str]:
+        return self._ids
+
+    def encode_query(self, text: str) -> np.ndarray:
+        """The query vector, with the model's query prefix, normalised."""
+        return np.asarray(
+            load_encoder(self.model).encode(
+                [MODELS[self.model][1] + text], normalize_embeddings=True, show_progress_bar=False
+            )[0]
+        )
+
     def query(self, text: str, top_k: int) -> list[ScoredChunk]:
-        q = load_encoder(self.model).encode(
-            [MODELS[self.model][1] + text], normalize_embeddings=True, show_progress_bar=False
-        )[0]
-        scores = self._emb @ np.asarray(q)
+        q = self.encode_query(text)
+        scores = self._emb @ q
         order = np.argsort(-scores, kind="stable")[:top_k]
         return [ScoredChunk(chunk_id=self._ids[i], score=float(scores[i])) for i in order]

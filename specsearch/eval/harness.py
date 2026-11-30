@@ -17,6 +17,7 @@ from specsearch.retrievers.base import Retriever
 from specsearch.retrievers.bm25 import BM25Retriever, tokenize_words
 from specsearch.retrievers.dense import DenseRetriever
 from specsearch.retrievers.hybrid import RerankRetriever, RRFRetriever
+from specsearch.retrievers.pgvector import EF_SEARCH, PgVectorRetriever
 from specsearch.schemas import Chunk, Prediction, Question, RunConfig
 
 RESULTS_DIR = Path("results")
@@ -34,8 +35,17 @@ def build_retriever(name: str) -> Retriever:
         return BM25Retriever(tokenize=tokenize_words)
     if name in ("minilm", "bge"):
         return DenseRetriever(name)
+    if name.startswith("pg-"):
+        # pgvector: pg-bge (HNSW), pg-ef1000-bge (HNSW, ef_search 1000), pg-exact-bge (no index)
+        *opts, model = name.removeprefix("pg-").split("-")
+        efs = [int(o.removeprefix("ef")) for o in opts if o.startswith("ef")]
+        if set(opts) - {"exact"} - {f"ef{e}" for e in efs} or len(efs) > 1:
+            raise ValueError(f"unknown retriever {name!r}")
+        return PgVectorRetriever(
+            model, exact="exact" in opts, ef_search=efs[0] if efs else EF_SEARCH
+        )
     if name.startswith("rrf-"):
-        return RRFRetriever([BM25Retriever(), DenseRetriever(name.removeprefix("rrf-"))])
+        return RRFRetriever([BM25Retriever(), build_retriever(name.removeprefix("rrf-"))])
     raise ValueError(f"unknown retriever {name!r}")
 
 

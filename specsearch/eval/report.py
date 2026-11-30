@@ -771,3 +771,58 @@ def agent_tables(
     if not tests:
         return out
     return out + [""] + _planned(PLANNED_AGENT_COMPARISONS, "five", members, results)
+
+
+VECTOR_DB_RUNS = [
+    "bge",
+    "pg-exact-bge",
+    "pg-bge",
+    "pg-ef1000-bge",
+    "rrf-bge+rerank",
+    "rrf-pg-bge+rerank",
+]
+PLANNED_VECTOR_DB_COMPARISONS: list[tuple[str, str, str]] = [
+    ("V1 pgvector with HNSW vs exact search in memory, BGE alone", "pg-bge", "bge"),
+    ("V2 same, inside the chosen setup", "rrf-pg-bge+rerank", "rrf-bge+rerank"),
+    ("V3 pgvector with HNSW searching wider (ef_search 1000) vs in memory", "pg-ef1000-bge", "bge"),
+]
+"""Fixed in docs/test-plan.md (addendum of 1 December 2026); V3 was added after the development
+runs, before test."""
+
+
+def vector_db_tables(corpus: str, split: str, chunker: str) -> list[str]:
+    """The dense search in pgvector (approximate with HNSW, and exact) beside the in-memory one."""
+    missing = [
+        r
+        for r in VECTOR_DB_RUNS
+        if not (RESULTS_DIR / run_id_for(corpus, split, chunker, r) / "metrics.json").exists()
+    ]
+    if missing:
+        return [
+            f"Not run on {split} questions yet: {', '.join(missing)} (`specsearch run "
+            f"--split {split} --chunkers {chunker} --retrievers {','.join(missing)}`)."
+        ]
+    out = [
+        "BGE embeddings searched in memory (exact) or in Postgres with pgvector: `pg-exact-bge` "
+        "scans every row, `pg-bge` uses an HNSW index (m 16, ef_construction 64, ef_search 200, "
+        "fixed before any run), and `pg-ef1000-bge` searches the same index with ef_search 1000, "
+        "chosen on development questions. Index time includes loading the cached embeddings; "
+        "for pgvector it also includes loading the table and building the index.",
+        "",
+        *detail_table(corpus, split, [(chunker, r) for r in VECTOR_DB_RUNS]),
+        "",
+        "| retriever | index built in (s) |",
+        "|---|---:|",
+    ]
+    for r in VECTOR_DB_RUNS:
+        m = _metrics(run_id_for(corpus, split, chunker, r))
+        out.append(f"| {r} | {m['index_seconds']:.1f} |")
+    plan: list[Comparison] = [
+        (label, (chunker, a), (chunker, b)) for label, a, b in PLANNED_VECTOR_DB_COMPARISONS
+    ]
+    return out + [
+        "",
+        f"Planned comparisons ({PRIMARY}), Holm-adjusted across these three:",
+        "",
+        *comparison_table(corpus, split, plan),
+    ]

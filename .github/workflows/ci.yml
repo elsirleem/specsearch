@@ -8,12 +8,27 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    # a Postgres with pgvector, so the vector-database tests run instead of being skipped
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_PASSWORD: specsearch
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      SPECSEARCH_PG_DSN: postgresql://postgres:specsearch@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
-      - run: pip install -e ".[dev]"
+      - run: pip install -e ".[dev,vectordb]"
       - run: make check
 
   docker:

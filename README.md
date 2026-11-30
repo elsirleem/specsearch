@@ -177,7 +177,7 @@ specsearch/
   ingest/               fetch.py (robots.txt-aware), parse.py (PDF to text and tables), corpus.py
   fields.py             the fields asked about: wording, units, and the labels documents use
   chunking/chunkers.py  five chunking strategies, each with or without the document title
-  retrievers/           BM25, dense embeddings, reciprocal rank fusion, cross-encoder reranking
+  retrievers/           BM25, dense embeddings (in memory or in pgvector), fusion, reranking
   structured/           parser.py (per-vendor rules, SQLite), generic.py (no vendor detection)
   eval/
     questions.py        builds the question set and counts every exclusion
@@ -208,7 +208,8 @@ make docker-check   # the same inside the Docker image
 ```
 
 The suite runs offline: no documents, no model downloads, no network. The LLM readers' tests use
-fake clients, so they need no key and spend nothing. GitHub Actions runs both checks on every
+fake clients, so they need no key and spend nothing. The pgvector tests need a Postgres server:
+they are skipped unless `SPECSEARCH_PG_DSN` is set, and CI runs them against a Postgres service. GitHub Actions runs both checks on every
 push to `main` and every pull request.
 
 ## Reproduce
@@ -241,6 +242,16 @@ The same in Docker, with the working copy (documents and caches included) mounte
 docker build -t specsearch-full --build-arg EXTRAS=dev,embeddings,llm .
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/app --env-file .env \
     specsearch-full python -m specsearch.cli report
+```
+
+The vector-database comparison needs the `vectordb` extra and Postgres with pgvector, which
+`make pg-up` starts in Docker on port 5433 (`make pg-down` removes it):
+
+```bash
+pip install -e ".[vectordb]"
+make pg-up
+python -m specsearch.cli run --split dev --chunkers row_header+title \
+    --retrievers pg-exact-bge,pg-bge,pg-ef1000-bge,rrf-pg-bge+rerank
 ```
 
 Link rot means a fresh download will not reproduce the exact corpus. The manifest records what

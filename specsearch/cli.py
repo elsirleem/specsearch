@@ -20,7 +20,7 @@ from specsearch.eval.answer_run import (
     run_llm_answers,
     run_parsers,
 )
-from specsearch.eval.harness import PRIMARY, RESULTS_DIR, in_split, load_questions
+from specsearch.eval.harness import PRIMARY, RESULTS_DIR, in_split, load_questions, run_id_for
 from specsearch.eval.harness import rescore as rescore_run
 from specsearch.eval.harness import run as run_config
 from specsearch.eval.keycheck import (
@@ -49,6 +49,7 @@ from specsearch.eval.report import (
     llm_tables,
     parser_tables,
     provenance_table,
+    vector_db_tables,
     vendor_table,
     write_report,
 )
@@ -104,14 +105,24 @@ def run(
     corpus: str = "boavizta",
 ) -> None:
     """Score every combination of comma-separated chunkers and retrievers."""
-    for c in chunkers.split(","):
-        for r in retrievers.split(","):
-            m = run_config(corpus, split, c, r)
-            typer.echo(
-                f"{c:20s} {r:18s} {PRIMARY}={m[PRIMARY]:.3f} hit@10={m['hit@10']:.3f} "
-                f"mrr={m['mrr@10']:.3f} doc@10={m['doc_hit@10']:.3f} "
-                f"lost={m['evidence_lost']:.3f} p50={m['latency_p50_ms']:.1f}ms"
-            )
+    combos = [(c, r) for c in chunkers.split(",") for r in retrievers.split(",")]
+    # an HNSW index is built with randomness, so a pgvector test run is scored once
+    done = [
+        f"{c}/{r}"
+        for c, r in combos
+        if split == "test"
+        and "pg-" in r
+        and (RESULTS_DIR / run_id_for(corpus, split, c, r)).exists()
+    ]
+    if done:
+        raise typer.BadParameter(f"pgvector test runs are scored once; these exist: {done}")
+    for c, r in combos:
+        m = run_config(corpus, split, c, r)
+        typer.echo(
+            f"{c:20s} {r:18s} {PRIMARY}={m[PRIMARY]:.3f} hit@10={m['hit@10']:.3f} "
+            f"mrr={m['mrr@10']:.3f} doc@10={m['doc_hit@10']:.3f} "
+            f"lost={m['evidence_lost']:.3f} p50={m['latency_p50_ms']:.1f}ms"
+        )
 
 
 @app.command()
@@ -291,6 +302,11 @@ def report(corpus: str = "boavizta") -> None:
                 "Test set: agentic reader (added later, see test-plan.md addendum on an agentic "
                 "reader)",
                 agent_tables(corpus, "test", row, best, LLM_MODEL),
+            ),
+            (
+                "Test set: a vector database for the dense search (added later, see "
+                "test-plan.md addendum of 1 December)",
+                vector_db_tables(corpus, "test", row),
             ),
         ],
     )

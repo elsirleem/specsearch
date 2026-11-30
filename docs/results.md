@@ -379,3 +379,7 @@ Planned comparisons (correct rate), Holm-adjusted across these five:
 | D3 same, other vendors | D | C | other vendors (no rules in first parser) | 225 | +0.133 [+0.086, +0.186] | 0.0010 |
 | D4 cost of retrieval for the agentic reader | C-oracle | D | all answerable | 2438 | +0.016 [+0.009, +0.024] | 0.0010 |
 | D5 vendor-independent parser vs agentic reader | A-generic | D | all answerable | 2438 | +0.021 [+0.015, +0.029] | 0.0010 |
+
+## Test set: a vector database for the dense search (added later, see test-plan.md addendum of 1 December)
+
+Not run on test questions yet: pg-exact-bge, pg-bge, rrf-pg-bge+rerank (`specsearch run --split test --chunkers row_header+title --retrievers pg-exact-bge,pg-bge,rrf-pg-bge+rerank`).

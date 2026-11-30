@@ -224,3 +224,39 @@ against C's 92.0%.
   The ledger, the check before each call and the reply cache are C's.
 - **Reported.** In results.md, from the saved run, with the model, prompt and tool hashes,
   settings and cost the run records.
+
+## Addendum, 1 December 2026: a vector database for the dense search
+
+Written before any run with a vector database, on development or test. It changes no existing
+system, score or question. ADR-7 set pgvector aside without measuring it, on the grounds that
+the index fits in memory; this measures it.
+
+- **Runs.** The same chunks (`row_header+title`) and the same BGE embeddings, searched in
+  Postgres with pgvector instead of in memory. `pg-exact-bge` compares every row, as the
+  in-memory search does, which checks that the database returns the same results. `pg-bge`
+  uses an HNSW index, the approximate search vector databases are built on.
+  `rrf-pg-bge+rerank` is the chosen setup with `pg-bge` in place of the in-memory BGE search.
+- **Settings, fixed now.** HNSW with pgvector's defaults, m 16 and ef_construction 64;
+  ef_search 200, twice the 100 candidates the fusion step asks the dense search for, since
+  pgvector returns at most ef_search rows. Nothing is tuned: development runs only check that
+  everything works.
+- **Test once.** An HNSW index is built with randomness, so `run` refuses a second pgvector
+  test run.
+- **Revision, added after the development runs.** `pg-exact-bge` matched the in-memory search
+  (`hit@4000c` 0.902 for both; the same top 50 for 98.9% of questions), so the database
+  returns what it is given. `pg-bge` fell to 0.751: its HNSW index found only 83.2% of the
+  exact top 50. Duplicate vectors do not explain it (5.5% of chunks share one, at most 6). A
+  sweep on development questions, measuring how much of the exact top 50 HNSW finds, gave
+  0.892, 0.939 and 0.982 at ef_search 200, 400 and 1000 with pgvector's default build; a
+  larger build (ef_construction 200) did worse, 0.810 at ef_search 200, so the graph varies
+  from one build to the next on this corpus, whose rows differ little. One run is added, chosen
+  on those development figures: `pg-ef1000-bge`, the default build searched with ef_search
+  1000, and with it a third comparison. The planned settings of `pg-bge` are unchanged.
+- **Planned comparisons.** The primary metric (`hit@4000c`); paired bootstrap resampled by
+  device, 10,000 resamples; Holm-adjusted across these three:
+  1. `pg-bge` minus `bge`: what the approximate index costs the dense search;
+  2. `rrf-pg-bge+rerank` minus `rrf-bge+rerank`: what it costs the chosen setup;
+  3. `pg-ef1000-bge` minus `bge`: what is left of that cost when the search looks wider.
+
+  `pg-exact-bge` against `bge`, query latency and index build time are reported without tests.
+- **Reported.** In results.md, from the saved runs.
