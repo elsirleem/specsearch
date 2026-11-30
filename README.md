@@ -5,8 +5,43 @@ it fail? specsearch builds a RAG (retrieval-augmented generation) pipeline over 
 product carbon footprint PDFs and measures it against rule-based parsers on the same questions.
 The deliverable is the measurement, not an application.
 
+```
+PDFs → parse → chunk → retrieve (BM25 + BGE, fused, reranked) → read (extractive or LLM) ┐
+PDFs → parse → rule-based parser → lookup ───────────────────────────────────────────────┴→ scored against the same answer key
+```
+
 - Results, generated from saved runs: [docs/results.md](docs/results.md)
 - Test plan, fixed before the test set was scored: [docs/test-plan.md](docs/test-plan.md)
+- Every design decision, with its context and consequences: [docs/architecture.md](docs/architecture.md)
+
+## Results at a glance
+
+Test set: 2,438 questions about 374 devices from eight vendors, scored once. The parsers, and the
+last row, are given the correct document; retrieve-then-read has to find it.
+
+| System | Correct | Wrong |
+|---|---:|---:|
+| Parser with per-vendor rules (6 vendors, 40 patterns) | 98.9% | 0.0% |
+| Parser with no vendor detection (19 patterns) | 98.7% | 0.7% |
+| Retrieve-then-read, LLM reader (Claude Haiku 5.5) | 92.0% | 1.4% |
+| Retrieve-then-read, extractive reader | 61.3% | 19.8% |
+| LLM reader given the correct document | 98.2% | 1.6% |
+
+Retrieval finds the evidence for 95.4% of questions. A small extractive reader cannot read it;
+an LLM reader can, and then retrieval is again the larger cost. A parser still wins on these
+documents. The [findings](#findings) explain each step.
+
+## Quickstart
+
+```bash
+git clone https://github.com/elsirleem/specsearch && cd specsearch
+python3.11 -m venv .venv && . .venv/bin/activate
+pip install -e ".[dev]"
+make check      # lint, types, the test suite, and an offline demo on synthetic data
+```
+
+This needs no documents, no model downloads and no API key. To rerun the measurement itself, see
+[Reproduce](#reproduce).
 
 ## How it works
 
@@ -31,22 +66,21 @@ against an answer key that neither system sees.
 
 ## Findings
 
-Test set: 2,438 questions about 374 devices from eight vendors, scored once after the
-[test plan](docs/test-plan.md) was fixed. Every number below is in
-[results.md](docs/results.md), which is generated from saved runs.
+Every number below is in [results.md](docs/results.md), which is generated from saved runs.
 
-**Retrieval finds the evidence; a small extractive reader cannot read it.** The chosen setup (one table row
-per chunk with the document title, BGE and BM25 fused, then reranked) puts the labelled evidence
-inside the first 4,000 characters for 95.4% of questions [94.3%, 96.5%], against 20.1% for the
-baseline of fixed windows and MiniLM. Yet retrieve-then-read with a small extractive reader
-answers 61.3% correctly and 19.8% wrongly. Of the 944 questions it misses, 834 (88.3%) had the
-evidence in front of the reader.
+**Retrieval finds the evidence; a small extractive reader cannot read it.** The chosen setup
+(one table row per chunk with the document title, BGE and BM25 fused, then reranked) puts the
+labelled evidence inside the first 4,000 characters for 95.4% of questions [94.3%, 96.5%],
+against 20.1% for the baseline of fixed windows and MiniLM. Yet retrieve-then-read with a small
+extractive reader answers 61.3% correctly and 19.8% wrongly. Of the 944 questions it misses, 834
+(88.3%) had the evidence in front of the reader.
 
-**The extractive reader fails in recognisable ways.** Its most frequent wrong answers, with the evidence
-in front of it, are labels from Lenovo's assumption tables instead of the values beside them:
-"Location" 78 times, "Unit: kg" 69, "Product Lifetime" 36. Asked for a Lenovo report date, it
-answered "August 2012" 23 times: the copyright date of the methodology, from a footnote. Given the correct document instead of retrieved text, it does no better on
-Lenovo (8.7% against 9.0%), while on Dell it reaches 99.4%.
+**The extractive reader fails in recognisable ways.** Its most frequent wrong answers, with the
+evidence in front of it, are labels from Lenovo's assumption tables instead of the values beside
+them: "Location" 78 times, "Unit: kg" 69, "Product Lifetime" 36. Asked for a Lenovo report date,
+it answered "August 2012" 23 times: the copyright date of the methodology, from a footnote. Given
+the correct document instead of retrieved text, it does no better on Lenovo (8.7% against 9.0%),
+while on Dell it reaches 99.4%.
 
 **An LLM reader closes most of that gap.** With the same chunks read by Claude Haiku 5.5
 instead, retrieve-then-read answers 92.0% correctly (+30.8 points [26.9, 34.7]) and 1.4%
@@ -56,22 +90,12 @@ document does give, but not the one the dataset records: 13 give Google's annual
 has the mean from its footnote (in one, Lenovo's headline is below its own mean). With this
 reader retrieval is again the larger cost: of the 194 questions it does not answer correctly,
 106 lacked the evidence in the text it was shown, and given the correct document it is right
-98.2% of the time (+6.1 points [4.7, 7.6]). It answers 1.4% of the 635 questions about devices outside the corpus,
-against 2.7% for the extractive reader. The test answers cost $1.64 for 5,511 calls; $4.21 with
-the three development runs.
+98.2% of the time (+6.1 points [4.7, 7.6]). It answers 1.4% of the 635 questions about devices
+outside the corpus, against 2.7% for the extractive reader. The test answers cost $1.64 for
+5,511 calls; $4.21 with the three development runs.
 
-**A parser still does better, and on these documents it needs no per-vendor rules.** Each
-parser is given the correct document; retrieve-then-read has to find it.
-
-| System | Correct | Wrong |
-|---|---:|---:|
-| Parser with per-vendor rules (6 vendors, 40 patterns) | 98.9% | 0.0% |
-| Parser with no vendor detection (19 patterns) | 98.7% | 0.7% |
-| Retrieve-then-read, LLM reader (Claude Haiku 5.5) | 92.0% | 1.4% |
-| Retrieve-then-read, extractive reader | 61.3% | 19.8% |
-| LLM reader given the correct document | 98.2% | 1.6% |
-
-The vendor-independent parser beats retrieve-then-read with the LLM reader by 6.6 points
+**A parser still does better, and on these documents it needs no per-vendor rules.** The
+vendor-independent parser beats retrieve-then-read with the LLM reader by 6.6 points
 [5.2, 8.1]. Given the correct document as well, the LLM reader is 0.5 points behind it; that
 difference was not tested. The two parsers are not significantly different (+0.2 points,
 p = 0.69). The vendor-independent one goes wrong where vendor knowledge matters: 13 of its 16
@@ -103,14 +127,62 @@ and the other vendors (13.3%), where it is wrong more often than right; the LLM 
   sits beside the value. The changes and the reasons are in the
   [test plan](docs/test-plan.md) addendum. One model at one effort level was tried.
 
-## Setup
+## Design decisions (the short why)
+
+The full record, with context and consequences, is in [architecture.md](docs/architecture.md).
+
+| Decision | Why |
+|---|---|
+| Measure RAG against a parser, not build an application | The question is when retrieval is worth it; a parser is the cheaper alternative |
+| Split by device; tune on development; score test once | Questions about one device are not independent, and tuning on test would inflate every result |
+| A value counts only with its field's label nearby | A matching number can be a coincidence |
+| Primary metric: evidence within 4,000 characters, not within k chunks | Equal k favours long chunks; a character budget is what a reader is actually given |
+| One table row per chunk, with the document title | Keeps a label beside its value, and names the device on every chunk |
+| Hybrid search (BM25 and BGE, fused, reranked) | Keyword search matches model names and numbers; embeddings match paraphrase |
+| Declining is scored (+1 right, −1 wrong, 0 declined) | A wrong figure is worse than no figure |
+| Paired bootstrap resampled by device, Holm-adjusted | Questions cluster by device, and there are many planned comparisons |
+| The LLM reader reads the same chunks as the extractive one | The difference between them is the reader and nothing else |
+| LLM replies cached, with a hard spend cap checked before each call | Reruns and the report cost nothing, and spending cannot run away |
+| `docs/results.md` is generated, never edited | No number in it is typed by hand |
+
+## Project layout
+
+```
+specsearch/
+  cli.py                every stage as a command: fetch, questions, run, answers, llm-answers, report
+  ingest/               fetch.py (robots.txt-aware), parse.py (PDF to text and tables), corpus.py
+  fields.py             the fields asked about: wording, units, and the labels documents use
+  chunking/chunkers.py  five chunking strategies, each with or without the document title
+  retrievers/           BM25, dense embeddings, reciprocal rank fusion, cross-encoder reranking
+  structured/           parser.py (per-vendor rules, SQLite), generic.py (no vendor detection)
+  eval/
+    questions.py        builds the question set and counts every exclusion
+    harness.py          runs one retrieval configuration over a split, writes results/
+    reader.py           the extractive reader
+    llm_reader.py       the LLM reader: prompt, structured output, reply cache, spend cap
+    answer_run.py       every system answers the same questions
+    answers.py          grading: is an answer the same value as the key?
+    bootstrap.py        paired bootstrap resampled by device
+    failures.py         one cause for each question retrieve-then-read misses
+    keycheck.py         the sample for checking the answer key by hand
+    report.py           writes docs/results.md from results/
+  demo.py               a synthetic corpus for the offline check
+configs/floors.json     regression floor for the demo; CI fails below it
+data/                   the Boavizta dataset, the question set, the fetch manifest, the hand check
+results/                every saved run: configuration, scores and answers
+docs/                   results.md (generated), test-plan.md, architecture.md
+tests/                  the test suite
+```
+
+## Testing
 
 ```bash
-python3.11 -m venv .venv && . .venv/bin/activate
-pip install -e ".[dev,embeddings]"
-make check
-python -m specsearch.cli demo      # offline, synthetic data, not a result
+make check      # ruff, mypy, the test suite, and the demo against its regression floor
 ```
+
+The suite runs offline: no documents, no model downloads, no network. The LLM reader's tests use
+a fake client, so they need no key and spend nothing. GitHub Actions runs `make check` on every
+push to `main` and every pull request.
 
 ## Reproduce
 
@@ -118,6 +190,7 @@ The manufacturer documents are downloadable but not redistributable, so this rep
 their URLs (inside the Boavizta dataset) and a fetcher, not the documents.
 
 ```bash
+pip install -e ".[embeddings]"
 python -m specsearch.cli fetch     --corpus boavizta   # robots.txt-aware, slow, about 600 MB
 python -m specsearch.cli questions --corpus boavizta   # parse and build the question set
 python -m specsearch.cli run       --split dev --chunkers fixed --retrievers minilm
@@ -137,6 +210,17 @@ python -m specsearch.cli llm-answers --split dev
 Link rot means a fresh download will not reproduce the exact corpus. The manifest records what
 was fetched and its hash. Saved rankings (`results/*/predictions.jsonl`) are not committed;
 scores, metrics and answers are.
+
+## Next steps
+
+Not done, and what each would answer:
+
+- **Better retrieval outside Dell.** Given the correct document the LLM reader is right 98.2% of
+  the time, against 92.0% with retrieval, so most of the remaining gap is retrieval.
+- **A larger model, or more reasoning effort.** Only Claude Haiku 5.5 at low effort was tried.
+- **An independent check of the answer key,** by someone who did not build the grader.
+- **Questions not built from labels.** The 961 values with no label nearby were dropped, which
+  favours the parsers.
 
 ## Data
 
