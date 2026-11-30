@@ -202,6 +202,14 @@ against C's 92.0%.
   the value of searching where the retrieved text was not enough; by construction D is never
   right less often than C, and comparison 1 tests whether its gain is more than noise. The
   test cost $0.10, in the ledger. The second run's answers are kept in the repository history.
+- **Settled for test: escalation, agent prompt sha256 `d553159c4c1b`, tools sha256
+  `219b81f98689`, at most 6 calls after C.** On the third development run D was right on
+  97.3% and wrong on 1.3%, against C's 92.4% and 1.0%. Of the 69 answerable questions C
+  declined, the agent answered 51 correctly, 3 wrongly (all life-cycle shares, two Apple, one
+  Google) and declined 15; it used a tool on 267 of the 349 questions it was given, and none
+  reached the call limit. It answered 10 of the 287 questions about devices outside the corpus,
+  against C's 7. No further change was made: the remaining differences are a few questions,
+  the size of the noise between runs.
 - **Planned comparisons.** Correct rate; paired bootstrap resampled by device, 10,000
   resamples; Holm-adjusted across these five:
   1. D minus C, all answerable questions: whether searching helps;

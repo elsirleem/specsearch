@@ -8,13 +8,13 @@
 {"question_id":"b-93a8a41113:gwp_use_ratio","system":"D","answerable":true,"text":"12%","margin":null,"correct":true}
 {"question_id":"b-93a8a41113:gwp_manufacturing_ratio","system":"D","answerable":true,"text":"85%","margin":null,"correct":true}
 {"question_id":"b-bedd8c8b04:gwp_total","system":"D","answerable":true,"text":"65 kg CO2e","margin":null,"correct":true}
-{"question_id":"b-bedd8c8b04:gwp_use_ratio","system":"D","answerable":true,"text":"15%","margin":null,"correct":true}
-{"question_id":"b-bedd8c8b04:gwp_manufacturing_ratio","system":"D","answerable":true,"text":"81%","margin":null,"correct":true}
+{"question_id":"b-bedd8c8b04:gwp_use_ratio","system":"D","answerable":true,"text":"","margin":null,"correct":false}
+{"question_id":"b-bedd8c8b04:gwp_manufacturing_ratio","system":"D","answerable":true,"text":"","margin":null,"correct":false}
 {"question_id":"b-7c8c4c594c:gwp_total","system":"D","answerable":true,"text":"262 kg CO2e","margin":null,"correct":true}
 {"question_id":"b-7c8c4c594c:gwp_use_ratio","system":"D","answerable":true,"text":"34%","margin":null,"correct":true}
 {"question_id":"b-7c8c4c594c:gwp_manufacturing_ratio","system":"D","answerable":true,"text":"63%","margin":null,"correct":true}
 {"question_id":"b-56b797ae0a:gwp_total","system":"D","answerable":true,"text":"","margin":null,"correct":false}
-{"question_id":"b-56b797ae0a:screen_size","system":"D","answerable":true,"text":"13-inch","margin":null,"correct":true}
+{"question_id":"b-56b797ae0a:screen_size","system":"D","answerable":true,"text":"","margin":null,"correct":false}
 {"question_id":"b-56b797ae0a:gwp_use_ratio","system":"D","answerable":true,"text":"20%","margin":null,"correct":true}
 {"question_id":"b-56b797ae0a:gwp_manufacturing_ratio","system":"D","answerable":true,"text":"71%","margin":null,"correct":true}
 {"question_id":"b-93777df45d:gwp_total","system":"D","answerable":true,"text":"442 kgCO2e","margin":null,"correct":true}
@@ -23,7 +23,7 @@
 {"question_id":"b-93777df45d:screen_size","system":"D","answerable":true,"text":"14”","margin":null,"correct":true}
 {"question_id":"b-93777df45d:yearly_tec","system":"D","answerable":true,"text":"20.1 kWh","margin":null,"correct":true}
 {"question_id":"b-93777df45d:gwp_use_ratio","system":"D","answerable":true,"text":"15.4%","margin":null,"correct":true}
-{"question_id":"b-93777df45d:gwp_manufacturing_ratio","system":"D","answerable":true,"text":"82.1%","margin":null,"correct":true}
+{"question_id":"b-93777df45d:gwp_manufacturing_ratio","system":"D","answerable":true,"text":"","margin":null,"correct":false}
 {"question_id":"b-93777df45d:use_location","system":"D","answerable":true,"text":"EU","margin":null,"correct":true}
 {"question_id":"b-93777df45d:assembly_location","system":"D","answerable":true,"text":"China","margin":null,"correct":true}
 {"question_id":"b-93777df45d:report_date","system":"D","answerable":true,"text":"August, 2021","margin":null,"correct":true}
@@ -87,7 +87,7 @@
 {"question_id":"b-8776b6b239:weight","system":"D","answerable":true,"text":"2.6 kg","margin":null,"correct":true}
 {"question_id":"b-8776b6b239:lifetime","system":"D","answerable":true,"text":"6 years","margin":null,"correct":true}
 {"question_id":"b-8776b6b239:yearly_tec","system":"D","answerable":true,"text":"40.02 kWh","margin":null,"correct":true}
-{"question_id":"b-8776b6b239:gwp_use_ratio","system":"D","answerable":true,"text":"27.2%","margin":null,"correct":true}
+{"question_id":"b-8776b6b239:gwp_use_ratio","system":"D","answerable":true,"text":"","margin":null,"correct":false}
 {"question_id":"b-8776b6b239:gwp_manufacturing_ratio","system":"D","answerable":true,"text":"65.4%","margin":null,"correct":true}
 {"question_id":"b-8776b6b239:use_location","system":"D","answerable":true,"text":"EU","margin":null,"correct":true}
 {"question_id":"b-8776b6b239:assembly_location","system":"D","answerable":true,"text":"China","margin":null,"correct":true}
@@ -121,7 +121,7 @@
 {"question_id":"b-3d6955934e:weight","system":"D","answerable":true,"text":"3.5 kg","margin":null,"correct":true}
 {"question_id":"b-3d6955934e:lifetime","system":"D","answerable":true,"text":"6 years","margin":null,"correct":true}
 {"question_id":"b-3d6955934e:yearly_tec","system":"D","answerable":true,"text":"45.15 kWh","margin":null,"correct":true}
-{"question_id":"b-3d6955934e:gwp_use_ratio","system":"D","answerable":true,"text":"27.0%","margin":null,"correct":true}
+{"question_id":"b-3d6955934e:gwp_use_ratio","system":"D","answerable":true,"text":"","margin":null,"correct":false}
 {"question_id":"b-3d6955934e:gwp_manufacturing_ratio","system":"D","answerable":true,"text":"67.5%","margin":null,"correct":true}
 {"question_id":"b-3d6955934e:use_location","system":"D","answerable":true,"text":"EU","margin":null,"correct":true}
 {"question_id":"b-3d6955934e:assembly_location","system":"D","answerable":true,"text":"China","margin":null,"correct":true}
@@ -141,8 +141,8 @@
 {"question_id":"b-b551e08c6a:lifetime","system":"D","answerable":true,"text":"6 years","margin":null,"correct":true}
 {"question_id":"b-b551e08c6a:screen_size","system":"D","answerable":true,"text":"27”","margin":null,"correct":true}
 {"question_id":"b-b551e08c6a:yearly_tec","system":"D","answerable":true,"text":"47.09 kWh","margin":null,"correct":true}
-{"question_id":"b-b551e08c6a:gwp_use_ratio","system":"D","answerable":true,"text":"32.0%","margin":null,"correct":true}
-{"question_id":"b-b551e08c6a:gwp_manufacturing_ratio","system":"D","answerable":true,"text":"","margin":null,"correct":false}
+{"question_id":"b-b551e08c6a:gwp_use_ratio","system":"D","answerable":true,"text":"","margin":null,"correct":false}
+{"question_id":"b-b551e08c6a:gwp_manufacturing_ratio","system":"D","answerable":true,"text":"60.5%","margin":null,"correct":true}
 {"question_id":"b-b551e08c6a:use_location","system":"D","answerable":true,"text":"EU","margin":null,"correct":true}
 {"question_id":"b-b551e08c6a:assembly_location","system":"D","answerable":true,"text":"China","margin":null,"correct":true}
 {"question_id":"b-b551e08c6a:report_date","system":"D","answerable":true,"text":"August, 2021","margin":null,"correct":true}
@@ -314,7 +314,7 @@
 {"question_id":"b-4640b68441:assembly_location","system":"D","answerable":true,"text":"China","margin":null,"correct":true}
 {"question_id":"b-4640b68441:report_date","system":"D","answerable":true,"text":"December, 2018","margin":null,"correct":true}
 {"question_id":"b-6b0818af7c:gwp_total","system":"D","answerable":true,"text":"222 kgCO2e","margin":null,"correct":true}
-{"question_id":"b-6b0818af7c:weight","system":"D","answerable":true,"text":"1.19 kg","margin":null,"correct":true}
+{"question_id":"b-6b0818af7c:weight","system":"D","answerable":true,"text":"1.19kg","margin":null,"correct":true}
 {"question_id":"b-6b0818af7c:lifetime","system":"D","answerable":true,"text":"4 years","margin":null,"correct":true}
 {"question_id":"b-6b0818af7c:yearly_tec","system":"D","answerable":true,"text":"15.85 kWh","margin":null,"correct":true}
 {"question_id":"b-6b0818af7c:use_location","system":"D","answerable":true,"text":"EU","margin":null,"correct":true}
@@ -622,7 +622,7 @@
 {"question_id":"b-8ee4ef5374:lifetime","system":"D","answerable":true,"text":"3 years","margin":null,"correct":true}
 {"question_id":"b-8ee4ef5374:assembly_location","system":"D","answerable":true,"text":"China","margin":null,"correct":true}
 {"question_id":"b-97ff56ef72:gwp_total","system":"D","answerable":true,"text":"15.9 kg CO2e","margin":null,"correct":true}
-{"question_id":"b-97ff56ef72:weight","system":"D","answerable":true,"text":"301 g","margin":null,"correct":true}
+{"question_id":"b-97ff56ef72:weight","system":"D","answerable":true,"text":"","margin":null,"correct":false}
 {"question_id":"b-97ff56ef72:lifetime","system":"D","answerable":true,"text":"4 years","margin":null,"correct":true}
 {"question_id":"b-97ff56ef72:gwp_use_ratio","system":"D","answerable":true,"text":"13.9%","margin":null,"correct":true}
 {"question_id":"b-97ff56ef72:gwp_manufacturing_ratio","system":"D","answerable":true,"text":"54.7%","margin":null,"correct":true}
@@ -634,13 +634,13 @@
 {"question_id":"b-f4842e6790:lifetime","system":"D","answerable":true,"text":"4 years","margin":null,"correct":true}
 {"question_id":"b-f4842e6790:yearly_tec","system":"D","answerable":true,"text":"15 kWh","margin":null,"correct":false}
 {"question_id":"b-6fe90b96d7:gwp_total","system":"D","answerable":true,"text":"65 kg CO2e","margin":null,"correct":true}
-{"question_id":"b-6fe90b96d7:lifetime","system":"D","answerable":true,"text":"five years","margin":null,"correct":true}
+{"question_id":"b-6fe90b96d7:lifetime","system":"D","answerable":true,"text":"5 years","margin":null,"correct":true}
 {"question_id":"b-6fe90b96d7:yearly_tec","system":"D","answerable":true,"text":"21 kWh","margin":null,"correct":true}
 {"question_id":"b-6fe90b96d7:gwp_use_ratio","system":"D","answerable":true,"text":"83%","margin":null,"correct":true}
 {"question_id":"b-6fe90b96d7:gwp_manufacturing_ratio","system":"D","answerable":true,"text":"15%","margin":null,"correct":true}
 {"question_id":"b-f426882e13:gwp_total","system":"D","answerable":true,"text":"80 kg CO2e","margin":null,"correct":true}
 {"question_id":"b-f426882e13:lifetime","system":"D","answerable":true,"text":"5 years","margin":null,"correct":true}
-{"question_id":"b-f426882e13:yearly_tec","system":"D","answerable":true,"text":"19 kWh (115 V, 60 Hz) | 20 kWh (230 V, 50 Hz)","margin":null,"correct":false}
+{"question_id":"b-f426882e13:yearly_tec","system":"D","answerable":true,"text":"19 kWh","margin":null,"correct":false}
 {"question_id":"b-f426882e13:gwp_use_ratio","system":"D","answerable":true,"text":"59%","margin":null,"correct":true}
 {"question_id":"b-f426882e13:gwp_manufacturing_ratio","system":"D","answerable":true,"text":"38%","margin":null,"correct":true}
 {"question_id":"b-3e6cc6e087:gwp_total","system":"D","answerable":true,"text":"20 kg CO2e","margin":null,"correct":true}
@@ -664,7 +664,7 @@
 {"question_id":"b-998fe2c2ac:gwp_total","system":"D","answerable":true,"text":"100 kg CO2e","margin":null,"correct":true}
 {"question_id":"b-998fe2c2ac:lifetime","system":"D","answerable":true,"text":"4 years","margin":null,"correct":true}
 {"question_id":"b-998fe2c2ac:yearly_tec","system":"D","answerable":true,"text":"36 kWh","margin":null,"correct":true}
-{"question_id":"b-998fe2c2ac:gwp_use_ratio","system":"D","answerable":true,"text":"81%","margin":null,"correct":true}
+{"question_id":"b-998fe2c2ac:gwp_use_ratio","system":"D","answerable":true,"text":"2%","margin":null,"correct":false}
 {"question_id":"b-af504a5c7c:gwp_total","system":"D","answerable":true,"text":"70 kg CO2e","margin":null,"correct":true}
 {"question_id":"b-af504a5c7c:lifetime","system":"D","answerable":true,"text":"three years","margin":null,"correct":true}
 {"question_id":"b-af504a5c7c:yearly_tec","system":"D","answerable":true,"text":"11 kWh/y","margin":null,"correct":false}
@@ -678,8 +678,8 @@
 {"question_id":"b-e6f9d57f12:gwp_total","system":"D","answerable":true,"text":"65 kg CO2 e","margin":null,"correct":true}
 {"question_id":"b-e6f9d57f12:lifetime","system":"D","answerable":true,"text":"3 years","margin":null,"correct":true}
 {"question_id":"b-e6f9d57f12:yearly_tec","system":"D","answerable":true,"text":"7 kWh","margin":null,"correct":true}
-{"question_id":"b-c140a6f8ef:gwp_total","system":"D","answerable":true,"text":"45 kg CO2e","margin":null,"correct":true}
-{"question_id":"b-c140a6f8ef:lifetime","system":"D","answerable":true,"text":"3 years","margin":null,"correct":true}
+{"question_id":"b-c140a6f8ef:gwp_total","system":"D","answerable":true,"text":"45 kg CO2 e","margin":null,"correct":true}
+{"question_id":"b-c140a6f8ef:lifetime","system":"D","answerable":true,"text":"three years","margin":null,"correct":true}
 {"question_id":"b-c140a6f8ef:yearly_tec","system":"D","answerable":true,"text":"6 kWh","margin":null,"correct":true}
 {"question_id":"b-b25cd59bdb:gwp_total","system":"D","answerable":true,"text":"85 kg CO2e","margin":null,"correct":true}
 {"question_id":"b-b25cd59bdb:lifetime","system":"D","answerable":true,"text":"3 years","margin":null,"correct":true}
@@ -691,14 +691,14 @@
 {"question_id":"b-4a32f72200:use_location","system":"D","answerable":true,"text":"WW","margin":null,"correct":true}
 {"question_id":"b-4a32f72200:assembly_location","system":"D","answerable":true,"text":"CN","margin":null,"correct":true}
 {"question_id":"b-4a32f72200:report_date","system":"D","answerable":true,"text":"2019-12-04","margin":null,"correct":true}
-{"question_id":"b-b472136f30:gwp_total","system":"D","answerable":true,"text":"569 kg CO2e","margin":null,"correct":true}
+{"question_id":"b-b472136f30:gwp_total","system":"D","answerable":true,"text":"569 kg of CO2e","margin":null,"correct":true}
 {"question_id":"b-b472136f30:weight","system":"D","answerable":true,"text":"7.36 kg","margin":null,"correct":true}
 {"question_id":"b-b472136f30:lifetime","system":"D","answerable":true,"text":"5 years","margin":null,"correct":true}
 {"question_id":"b-b472136f30:screen_size","system":"D","answerable":true,"text":"31.5 inches","margin":null,"correct":true}
 {"question_id":"b-b472136f30:use_location","system":"D","answerable":true,"text":"WW","margin":null,"correct":true}
 {"question_id":"b-b472136f30:assembly_location","system":"D","answerable":true,"text":"CN","margin":null,"correct":true}
 {"question_id":"b-b472136f30:report_date","system":"D","answerable":true,"text":"2019-11-15","margin":null,"correct":true}
-{"question_id":"b-e131339828:gwp_total","system":"D","answerable":true,"text":"743 kg of CO2e","margin":null,"correct":false}
+{"question_id":"b-e131339828:gwp_total","system":"D","answerable":true,"text":"551 kg CO2e","margin":null,"correct":true}
 {"question_id":"b-e131339828:weight","system":"D","answerable":true,"text":"7.16 kg","margin":null,"correct":true}
 {"question_id":"b-e131339828:lifetime","system":"D","answerable":true,"text":"5 years","margin":null,"correct":true}
 {"question_id":"b-e131339828:screen_size","system":"D","answerable":true,"text":"31.5 inches","margin":null,"correct":true}
@@ -726,7 +726,7 @@
 {"question_id":"b-9e6e73b052:use_location","system":"D","answerable":true,"text":"WW","margin":null,"correct":true}
 {"question_id":"b-9e6e73b052:assembly_location","system":"D","answerable":true,"text":"CN","margin":null,"correct":true}
 {"question_id":"b-9e6e73b052:report_date","system":"D","answerable":true,"text":"2019-11-07","margin":null,"correct":true}
-{"question_id":"b-a2f2b98f4d:gwp_total","system":"D","answerable":true,"text":"749 kg CO2e","margin":null,"correct":false}
+{"question_id":"b-a2f2b98f4d:gwp_total","system":"D","answerable":true,"text":"510 kg of CO2e","margin":null,"correct":true}
 {"question_id":"b-a2f2b98f4d:weight","system":"D","answerable":true,"text":"4.36 kg","margin":null,"correct":true}
 {"question_id":"b-a2f2b98f4d:lifetime","system":"D","answerable":true,"text":"1.5 years","margin":null,"correct":true}
 {"question_id":"b-a2f2b98f4d:gwp_use_ratio","system":"D","answerable":true,"text":"52%","margin":null,"correct":true}
@@ -739,14 +739,14 @@
 {"question_id":"b-91f7877318:use_location","system":"D","answerable":true,"text":"WW","margin":null,"correct":true}
 {"question_id":"b-91f7877318:assembly_location","system":"D","answerable":true,"text":"ASIA","margin":null,"correct":true}
 {"question_id":"b-91f7877318:report_date","system":"D","answerable":true,"text":"2020.4.22","margin":null,"correct":true}
-{"question_id":"b-b205bf7e91:gwp_total","system":"D","answerable":true,"text":"462 kg CO2e","margin":null,"correct":false}
+{"question_id":"b-b205bf7e91:gwp_total","system":"D","answerable":true,"text":"323 kg CO2e","margin":null,"correct":true}
 {"question_id":"b-b205bf7e91:weight","system":"D","answerable":true,"text":"11.6 kg","margin":null,"correct":true}
 {"question_id":"b-b205bf7e91:lifetime","system":"D","answerable":true,"text":"3 years","margin":null,"correct":true}
 {"question_id":"b-b205bf7e91:gwp_use_ratio","system":"D","answerable":true,"text":"8%","margin":null,"correct":true}
 {"question_id":"b-b205bf7e91:use_location","system":"D","answerable":true,"text":"US","margin":null,"correct":true}
 {"question_id":"b-b205bf7e91:assembly_location","system":"D","answerable":true,"text":"CN","margin":null,"correct":true}
 {"question_id":"b-b205bf7e91:report_date","system":"D","answerable":true,"text":"2020/05/21","margin":null,"correct":true}
-{"question_id":"b-2c8faa3c76:gwp_total","system":"D","answerable":true,"text":"675 kg CO2e","margin":null,"correct":true}
+{"question_id":"b-2c8faa3c76:gwp_total","system":"D","answerable":true,"text":"675 kg of CO2e","margin":null,"correct":true}
 {"question_id":"b-2c8faa3c76:weight","system":"D","answerable":true,"text":"6.00 kg","margin":null,"correct":true}
 {"question_id":"b-2c8faa3c76:lifetime","system":"D","answerable":true,"text":"5 years","margin":null,"correct":true}
 {"question_id":"b-2c8faa3c76:use_location","system":"D","answerable":true,"text":"WW","margin":null,"correct":true}
@@ -773,35 +773,35 @@
 {"question_id":"b-80f456c2c0:use_location","system":"D","answerable":true,"text":"US","margin":null,"correct":true}
 {"question_id":"b-80f456c2c0:assembly_location","system":"D","answerable":true,"text":"CN","margin":null,"correct":true}
 {"question_id":"b-80f456c2c0:report_date","system":"D","answerable":true,"text":"2020-2-10","margin":null,"correct":true}
-{"question_id":"b-45bf730e4f:gwp_total","system":"D","answerable":true,"text":"186 kg CO2e","margin":null,"correct":true}
+{"question_id":"b-45bf730e4f:gwp_total","system":"D","answerable":true,"text":"186 kg of CO2e","margin":null,"correct":true}
 {"question_id":"b-45bf730e4f:weight","system":"D","answerable":true,"text":"1.2115 kg","margin":null,"correct":true}
 {"question_id":"b-45bf730e4f:lifetime","system":"D","answerable":true,"text":"5 years","margin":null,"correct":true}
 {"question_id":"b-45bf730e4f:screen_size","system":"D","answerable":true,"text":"11.6 inches","margin":null,"correct":true}
 {"question_id":"b-45bf730e4f:use_location","system":"D","answerable":true,"text":"US","margin":null,"correct":true}
 {"question_id":"b-45bf730e4f:assembly_location","system":"D","answerable":true,"text":"CN","margin":null,"correct":true}
 {"question_id":"b-45bf730e4f:report_date","system":"D","answerable":true,"text":"2020-03-24","margin":null,"correct":true}
-{"question_id":"b-1841b8f137:gwp_total","system":"D","answerable":true,"text":"213 kg CO2e","margin":null,"correct":true}
+{"question_id":"b-1841b8f137:gwp_total","system":"D","answerable":true,"text":"213 kg of CO2e","margin":null,"correct":true}
 {"question_id":"b-1841b8f137:weight","system":"D","answerable":true,"text":"1.6 kg","margin":null,"correct":true}
 {"question_id":"b-1841b8f137:lifetime","system":"D","answerable":true,"text":"5 years","margin":null,"correct":true}
 {"question_id":"b-1841b8f137:screen_size","system":"D","answerable":true,"text":"14.0 inches","margin":null,"correct":true}
 {"question_id":"b-1841b8f137:use_location","system":"D","answerable":true,"text":"US","margin":null,"correct":true}
 {"question_id":"b-1841b8f137:assembly_location","system":"D","answerable":true,"text":"CN","margin":null,"correct":true}
 {"question_id":"b-1841b8f137:report_date","system":"D","answerable":true,"text":"2019-10-31","margin":null,"correct":true}
-{"question_id":"b-92ac25d3fe:gwp_total","system":"D","answerable":true,"text":"225 kg CO2e","margin":null,"correct":true}
+{"question_id":"b-92ac25d3fe:gwp_total","system":"D","answerable":true,"text":"225 kg of CO2e","margin":null,"correct":true}
 {"question_id":"b-92ac25d3fe:weight","system":"D","answerable":true,"text":"1.85 kg","margin":null,"correct":true}
 {"question_id":"b-92ac25d3fe:lifetime","system":"D","answerable":true,"text":"5 years","margin":null,"correct":true}
 {"question_id":"b-92ac25d3fe:screen_size","system":"D","answerable":true,"text":"15.6 inches","margin":null,"correct":true}
 {"question_id":"b-92ac25d3fe:use_location","system":"D","answerable":true,"text":"US","margin":null,"correct":true}
 {"question_id":"b-92ac25d3fe:assembly_location","system":"D","answerable":true,"text":"CN","margin":null,"correct":true}
 {"question_id":"b-92ac25d3fe:report_date","system":"D","answerable":true,"text":"2019-10-31","margin":null,"correct":true}
-{"question_id":"b-67f3fb815a:gwp_total","system":"D","answerable":true,"text":"359 kg CO2e","margin":null,"correct":false}
+{"question_id":"b-67f3fb815a:gwp_total","system":"D","answerable":true,"text":"293 kg of CO2e","margin":null,"correct":true}
 {"question_id":"b-67f3fb815a:weight","system":"D","answerable":true,"text":"1.91 kg","margin":null,"correct":true}
 {"question_id":"b-67f3fb815a:lifetime","system":"D","answerable":true,"text":"5 years","margin":null,"correct":true}
 {"question_id":"b-67f3fb815a:screen_size","system":"D","answerable":true,"text":"15.6 inches","margin":null,"correct":true}
 {"question_id":"b-67f3fb815a:use_location","system":"D","answerable":true,"text":"US","margin":null,"correct":true}
 {"question_id":"b-67f3fb815a:assembly_location","system":"D","answerable":true,"text":"CN","margin":null,"correct":true}
 {"question_id":"b-67f3fb815a:report_date","system":"D","answerable":true,"text":"2019/09/01","margin":null,"correct":true}
-{"question_id":"b-f87a4c43f6:gwp_total","system":"D","answerable":true,"text":"363 kg CO2e","margin":null,"correct":false}
+{"question_id":"b-f87a4c43f6:gwp_total","system":"D","answerable":true,"text":"267 kg of CO2e","margin":null,"correct":true}
 {"question_id":"b-f87a4c43f6:weight","system":"D","answerable":true,"text":"1.2 kg","margin":null,"correct":true}
 {"question_id":"b-f87a4c43f6:lifetime","system":"D","answerable":true,"text":"3 years","margin":null,"correct":true}
 {"question_id":"b-f87a4c43f6:screen_size","system":"D","answerable":true,"text":"14 inches","margin":null,"correct":true}
@@ -815,50 +815,50 @@
 {"question_id":"b-7d16ea400b:use_location","system":"D","answerable":true,"text":"US","margin":null,"correct":true}
 {"question_id":"b-7d16ea400b:assembly_location","system":"D","answerable":true,"text":"CN","margin":null,"correct":true}
 {"question_id":"b-7d16ea400b:report_date","system":"D","answerable":true,"text":"2020-04-01","margin":null,"correct":true}
-{"question_id":"b-34f0ee11a0:gwp_total","system":"D","answerable":true,"text":"653 kg CO2e","margin":null,"correct":false}
+{"question_id":"b-34f0ee11a0:gwp_total","system":"D","answerable":true,"text":"395 kg CO2e","margin":null,"correct":true}
 {"question_id":"b-34f0ee11a0:weight","system":"D","answerable":true,"text":"5.25 kg","margin":null,"correct":true}
 {"question_id":"b-34f0ee11a0:lifetime","system":"D","answerable":true,"text":"5 years","margin":null,"correct":true}
 {"question_id":"b-34f0ee11a0:screen_size","system":"D","answerable":true,"text":"23.8 inches","margin":null,"correct":true}
-{"question_id":"b-34f0ee11a0:gwp_use_ratio","system":"D","answerable":true,"text":"51%","margin":null,"correct":true}
+{"question_id":"b-34f0ee11a0:gwp_use_ratio","system":"D","answerable":true,"text":"","margin":null,"correct":false}
 {"question_id":"b-34f0ee11a0:use_location","system":"D","answerable":true,"text":"WW","margin":null,"correct":true}
 {"question_id":"b-34f0ee11a0:assembly_location","system":"D","answerable":true,"text":"CN","margin":null,"correct":true}
 {"question_id":"b-34f0ee11a0:report_date","system":"D","answerable":true,"text":"2019-9-6","margin":null,"correct":true}
-{"question_id":"b-bd44a19a4b:gwp_total","system":"D","answerable":true,"text":"1338 kg CO2e","margin":null,"correct":false}
+{"question_id":"b-bd44a19a4b:gwp_total","system":"D","answerable":true,"text":"938 kg CO2e","margin":null,"correct":true}
 {"question_id":"b-bd44a19a4b:weight","system":"D","answerable":true,"text":"9.8 kg","margin":null,"correct":true}
 {"question_id":"b-bd44a19a4b:lifetime","system":"D","answerable":true,"text":"3 years","margin":null,"correct":true}
 {"question_id":"b-bd44a19a4b:gwp_use_ratio","system":"D","answerable":true,"text":"41%","margin":null,"correct":true}
 {"question_id":"b-bd44a19a4b:use_location","system":"D","answerable":true,"text":"US","margin":null,"correct":true}
 {"question_id":"b-bd44a19a4b:assembly_location","system":"D","answerable":true,"text":"CN","margin":null,"correct":true}
 {"question_id":"b-bd44a19a4b:report_date","system":"D","answerable":true,"text":"2020/3/31","margin":null,"correct":true}
-{"question_id":"b-fc2ebc5629:gwp_total","system":"D","answerable":true,"text":"1036 kg CO2e","margin":null,"correct":false}
+{"question_id":"b-fc2ebc5629:gwp_total","system":"D","answerable":true,"text":"762 kg CO2e","margin":null,"correct":true}
 {"question_id":"b-fc2ebc5629:weight","system":"D","answerable":true,"text":"9.8 kg","margin":null,"correct":true}
 {"question_id":"b-fc2ebc5629:lifetime","system":"D","answerable":true,"text":"3 years","margin":null,"correct":true}
-{"question_id":"b-fc2ebc5629:gwp_use_ratio","system":"D","answerable":true,"text":"28%","margin":null,"correct":true}
+{"question_id":"b-fc2ebc5629:gwp_use_ratio","system":"D","answerable":true,"text":"41%","margin":null,"correct":false}
 {"question_id":"b-fc2ebc5629:use_location","system":"D","answerable":true,"text":"US","margin":null,"correct":true}
 {"question_id":"b-fc2ebc5629:assembly_location","system":"D","answerable":true,"text":"CN","margin":null,"correct":true}
 {"question_id":"b-fc2ebc5629:report_date","system":"D","answerable":true,"text":"2020/3/5","margin":null,"correct":true}
-{"question_id":"b-0d8a075fbe:gwp_total","system":"D","answerable":true,"text":"1345 kg CO2e","margin":null,"correct":false}
+{"question_id":"b-0d8a075fbe:gwp_total","system":"D","answerable":true,"text":"938 kg CO2e","margin":null,"correct":true}
 {"question_id":"b-0d8a075fbe:weight","system":"D","answerable":true,"text":"19 kg","margin":null,"correct":true}
 {"question_id":"b-0d8a075fbe:lifetime","system":"D","answerable":true,"text":"3 years","margin":null,"correct":true}
 {"question_id":"b-0d8a075fbe:gwp_use_ratio","system":"D","answerable":true,"text":"43%","margin":null,"correct":true}
 {"question_id":"b-0d8a075fbe:use_location","system":"D","answerable":true,"text":"US","margin":null,"correct":true}
 {"question_id":"b-0d8a075fbe:assembly_location","system":"D","answerable":true,"text":"CN","margin":null,"correct":true}
 {"question_id":"b-0d8a075fbe:report_date","system":"D","answerable":true,"text":"2020/6/19","margin":null,"correct":true}
-{"question_id":"b-10583ebdad:gwp_total","system":"D","answerable":true,"text":"374 kg CO2e","margin":null,"correct":false}
+{"question_id":"b-10583ebdad:gwp_total","system":"D","answerable":true,"text":"296 kg of CO2e","margin":null,"correct":true}
 {"question_id":"b-10583ebdad:weight","system":"D","answerable":true,"text":"2.1 kg","margin":null,"correct":true}
 {"question_id":"b-10583ebdad:lifetime","system":"D","answerable":true,"text":"5 years","margin":null,"correct":true}
 {"question_id":"b-10583ebdad:screen_size","system":"D","answerable":true,"text":"12.1 inches","margin":null,"correct":true}
 {"question_id":"b-10583ebdad:use_location","system":"D","answerable":true,"text":"US","margin":null,"correct":true}
 {"question_id":"b-10583ebdad:assembly_location","system":"D","answerable":true,"text":"CN","margin":null,"correct":true}
 {"question_id":"b-10583ebdad:report_date","system":"D","answerable":true,"text":"2018-8-23","margin":null,"correct":true}
-{"question_id":"b-c22242611e:gwp_total","system":"D","answerable":true,"text":"318 kg CO2e","margin":null,"correct":false}
+{"question_id":"b-c22242611e:gwp_total","system":"D","answerable":true,"text":"238 kg of CO2e","margin":null,"correct":true}
 {"question_id":"b-c22242611e:weight","system":"D","answerable":true,"text":"1.48 kg","margin":null,"correct":true}
 {"question_id":"b-c22242611e:lifetime","system":"D","answerable":true,"text":"5 years","margin":null,"correct":true}
 {"question_id":"b-c22242611e:screen_size","system":"D","answerable":true,"text":"14 inches","margin":null,"correct":true}
 {"question_id":"b-c22242611e:use_location","system":"D","answerable":true,"text":"US","margin":null,"correct":true}
 {"question_id":"b-c22242611e:assembly_location","system":"D","answerable":true,"text":"CN","margin":null,"correct":true}
 {"question_id":"b-c22242611e:report_date","system":"D","answerable":true,"text":"2020-05-12","margin":null,"correct":true}
-{"question_id":"b-01c786ead7:gwp_total","system":"D","answerable":true,"text":"1019.98 kg CO2e","margin":null,"correct":false}
+{"question_id":"b-01c786ead7:gwp_total","system":"D","answerable":true,"text":"743.08 kg CO2e","margin":null,"correct":true}
 {"question_id":"b-01c786ead7:weight","system":"D","answerable":true,"text":"7.88 kg","margin":null,"correct":true}
 {"question_id":"b-01c786ead7:lifetime","system":"D","answerable":true,"text":"3 years","margin":null,"correct":true}
 {"question_id":"b-01c786ead7:screen_size","system":"D","answerable":true,"text":"22 inches","margin":null,"correct":true}
@@ -866,49 +866,49 @@
 {"question_id":"b-01c786ead7:use_location","system":"D","answerable":true,"text":"WW","margin":null,"correct":true}
 {"question_id":"b-01c786ead7:assembly_location","system":"D","answerable":true,"text":"CN","margin":null,"correct":true}
 {"question_id":"b-01c786ead7:report_date","system":"D","answerable":true,"text":"2020.4.3","margin":null,"correct":true}
-{"question_id":"b-bf76c00841:gwp_total","system":"D","answerable":true,"text":"976 kg CO2e","margin":null,"correct":false}
+{"question_id":"b-bf76c00841:gwp_total","system":"D","answerable":true,"text":"661 kg of CO2e","margin":null,"correct":true}
 {"question_id":"b-bf76c00841:weight","system":"D","answerable":true,"text":"4.06 kg","margin":null,"correct":true}
 {"question_id":"b-bf76c00841:lifetime","system":"D","answerable":true,"text":"1.5 years","margin":null,"correct":true}
 {"question_id":"b-bf76c00841:use_location","system":"D","answerable":true,"text":"US","margin":null,"correct":true}
 {"question_id":"b-bf76c00841:assembly_location","system":"D","answerable":true,"text":"CN","margin":null,"correct":true}
 {"question_id":"b-bf76c00841:report_date","system":"D","answerable":true,"text":"2020/5/14","margin":null,"correct":true}
-{"question_id":"b-5264237820:gwp_total","system":"D","answerable":true,"text":"426 kg CO2e","margin":null,"correct":true}
+{"question_id":"b-5264237820:gwp_total","system":"D","answerable":true,"text":"426 kg of CO2e","margin":null,"correct":true}
 {"question_id":"b-5264237820:lifetime","system":"D","answerable":true,"text":"5 years","margin":null,"correct":true}
 {"question_id":"b-5264237820:use_location","system":"D","answerable":true,"text":"WW","margin":null,"correct":true}
 {"question_id":"b-5264237820:assembly_location","system":"D","answerable":true,"text":"CN","margin":null,"correct":true}
 {"question_id":"b-5264237820:report_date","system":"D","answerable":true,"text":"2018-4-4","margin":null,"correct":true}
-{"question_id":"b-2eaf84013e:gwp_total","system":"D","answerable":true,"text":"125 kg CO2e","margin":null,"correct":false}
+{"question_id":"b-2eaf84013e:gwp_total","system":"D","answerable":true,"text":"79 kg CO2e","margin":null,"correct":true}
 {"question_id":"b-2eaf84013e:lifetime","system":"D","answerable":true,"text":"3 years","margin":null,"correct":true}
 {"question_id":"b-2eaf84013e:use_location","system":"D","answerable":true,"text":"US","margin":null,"correct":true}
 {"question_id":"b-2eaf84013e:assembly_location","system":"D","answerable":true,"text":"CN","margin":null,"correct":true}
 {"question_id":"b-2eaf84013e:report_date","system":"D","answerable":true,"text":"2019-5-17","margin":null,"correct":true}
-{"question_id":"b-47608dd0c9:gwp_total","system":"D","answerable":true,"text":"436 kg CO2e","margin":null,"correct":false}
+{"question_id":"b-47608dd0c9:gwp_total","system":"D","answerable":true,"text":"310 kg CO2e","margin":null,"correct":true}
 {"question_id":"b-47608dd0c9:lifetime","system":"D","answerable":true,"text":"3 years","margin":null,"correct":true}
 {"question_id":"b-47608dd0c9:use_location","system":"D","answerable":true,"text":"US","margin":null,"correct":true}
 {"question_id":"b-47608dd0c9:assembly_location","system":"D","answerable":true,"text":"CN","margin":null,"correct":true}
-{"question_id":"b-47608dd0c9:report_date","system":"D","answerable":true,"text":"2019-5-17","margin":null,"correct":true}
-{"question_id":"b-62e6b1b3ef:gwp_total","system":"D","answerable":true,"text":"305 kg CO2e","margin":null,"correct":true}
+{"question_id":"b-47608dd0c9:report_date","system":"D","answerable":true,"text":"2019/05/17","margin":null,"correct":true}
+{"question_id":"b-62e6b1b3ef:gwp_total","system":"D","answerable":true,"text":"305 kg of CO2e","margin":null,"correct":true}
 {"question_id":"b-62e6b1b3ef:weight","system":"D","answerable":true,"text":"6.58 kg","margin":null,"correct":true}
 {"question_id":"b-62e6b1b3ef:lifetime","system":"D","answerable":true,"text":"5 years","margin":null,"correct":true}
 {"question_id":"b-62e6b1b3ef:screen_size","system":"D","answerable":true,"text":"21.5 inches","margin":null,"correct":true}
 {"question_id":"b-62e6b1b3ef:use_location","system":"D","answerable":true,"text":"WW","margin":null,"correct":true}
-{"question_id":"b-62e6b1b3ef:assembly_location","system":"D","answerable":true,"text":"CN","margin":null,"correct":true}
+{"question_id":"b-62e6b1b3ef:assembly_location","system":"D","answerable":true,"text":"","margin":null,"correct":false}
 {"question_id":"b-62e6b1b3ef:report_date","system":"D","answerable":true,"text":"2020-04-27","margin":null,"correct":true}
-{"question_id":"b-1ac98b3a26:gwp_total","system":"D","answerable":true,"text":"304 kg CO2e","margin":null,"correct":true}
-{"question_id":"b-1ac98b3a26:weight","system":"D","answerable":true,"text":"6.78 kg","margin":null,"correct":true}
+{"question_id":"b-1ac98b3a26:gwp_total","system":"D","answerable":true,"text":"474 kg of CO2e","margin":null,"correct":false}
+{"question_id":"b-1ac98b3a26:weight","system":"D","answerable":true,"text":"","margin":null,"correct":false}
 {"question_id":"b-1ac98b3a26:lifetime","system":"D","answerable":true,"text":"5 years","margin":null,"correct":true}
 {"question_id":"b-1ac98b3a26:screen_size","system":"D","answerable":true,"text":"21.5 inches","margin":null,"correct":true}
 {"question_id":"b-1ac98b3a26:use_location","system":"D","answerable":true,"text":"WW","margin":null,"correct":true}
 {"question_id":"b-1ac98b3a26:assembly_location","system":"D","answerable":true,"text":"CN","margin":null,"correct":true}
 {"question_id":"b-1ac98b3a26:report_date","system":"D","answerable":true,"text":"2020-04-27","margin":null,"correct":true}
-{"question_id":"b-5d7db15e68:gwp_total","system":"D","answerable":true,"text":"331 kg CO2e","margin":null,"correct":true}
-{"question_id":"b-5d7db15e68:weight","system":"D","answerable":true,"text":"6.66 kg","margin":null,"correct":true}
+{"question_id":"b-5d7db15e68:gwp_total","system":"D","answerable":true,"text":"331 kg of CO2e","margin":null,"correct":true}
+{"question_id":"b-5d7db15e68:weight","system":"D","answerable":true,"text":"","margin":null,"correct":false}
 {"question_id":"b-5d7db15e68:lifetime","system":"D","answerable":true,"text":"5 years","margin":null,"correct":true}
 {"question_id":"b-5d7db15e68:screen_size","system":"D","answerable":true,"text":"23.8 inches","margin":null,"correct":true}
 {"question_id":"b-5d7db15e68:use_location","system":"D","answerable":true,"text":"WW","margin":null,"correct":true}
 {"question_id":"b-5d7db15e68:assembly_location","system":"D","answerable":true,"text":"CN","margin":null,"correct":true}
 {"question_id":"b-5d7db15e68:report_date","system":"D","answerable":true,"text":"2020-04-24","margin":null,"correct":true}
-{"question_id":"b-0c057113a1:gwp_total","system":"D","answerable":true,"text":"355 kg CO2e","margin":null,"correct":false}
+{"question_id":"b-0c057113a1:gwp_total","system":"D","answerable":true,"text":"263 kg of CO2e","margin":null,"correct":true}
 {"question_id":"b-0c057113a1:weight","system":"D","answerable":true,"text":"1.38 kg","margin":null,"correct":true}
 {"question_id":"b-0c057113a1:lifetime","system":"D","answerable":true,"text":"2 years","margin":null,"correct":true}
 {"question_id":"b-0c057113a1:use_location","system":"D","answerable":true,"text":"US","margin":null,"correct":true}
@@ -927,13 +927,13 @@
 {"question_id":"b-d165868f90:use_location","system":"D","answerable":true,"text":"EU","margin":null,"correct":true}
 {"question_id":"b-d165868f90:assembly_location","system":"D","answerable":true,"text":"CN","margin":null,"correct":true}
 {"question_id":"b-d165868f90:report_date","system":"D","answerable":true,"text":"2018/08/02","margin":null,"correct":true}
-{"question_id":"b-cd66b59f9d:gwp_total","system":"D","answerable":true,"text":"421 kg CO2e","margin":null,"correct":true}
+{"question_id":"b-cd66b59f9d:gwp_total","system":"D","answerable":true,"text":"421 kg of CO2e","margin":null,"correct":true}
 {"question_id":"b-cd66b59f9d:weight","system":"D","answerable":true,"text":"1.431 kg","margin":null,"correct":true}
 {"question_id":"b-cd66b59f9d:lifetime","system":"D","answerable":true,"text":"5 years","margin":null,"correct":true}
 {"question_id":"b-cd66b59f9d:use_location","system":"D","answerable":true,"text":"EU","margin":null,"correct":true}
 {"question_id":"b-cd66b59f9d:assembly_location","system":"D","answerable":true,"text":"CN","margin":null,"correct":true}
 {"question_id":"b-cd66b59f9d:report_date","system":"D","answerable":true,"text":"2019/09/27","margin":null,"correct":true}
-{"question_id":"b-35a156bd03:gwp_total","system":"D","answerable":true,"text":"423 kg CO2e","margin":null,"correct":false}
+{"question_id":"b-35a156bd03:gwp_total","system":"D","answerable":true,"text":"307 kg CO2e","margin":null,"correct":true}
 {"question_id":"b-35a156bd03:weight","system":"D","answerable":true,"text":"1.63 kg","margin":null,"correct":true}
 {"question_id":"b-35a156bd03:lifetime","system":"D","answerable":true,"text":"5 years","margin":null,"correct":true}
 {"question_id":"b-35a156bd03:use_location","system":"D","answerable":true,"text":"EU","margin":null,"correct":true}
@@ -945,7 +945,7 @@
 {"question_id":"b-c2cd157b11:use_location","system":"D","answerable":true,"text":"US","margin":null,"correct":true}
 {"question_id":"b-c2cd157b11:assembly_location","system":"D","answerable":true,"text":"Asia","margin":null,"correct":true}
 {"question_id":"b-c2cd157b11:report_date","system":"D","answerable":true,"text":"2020.04.07","margin":null,"correct":true}
-{"question_id":"b-c90d572617:gwp_total","system":"D","answerable":true,"text":"13737 kg CO2e","margin":null,"correct":true}
+{"question_id":"b-c90d572617:gwp_total","system":"D","answerable":true,"text":"13737 kg of CO2e","margin":null,"correct":true}
 {"question_id":"b-c90d572617:weight","system":"D","answerable":true,"text":"38.8 kg","margin":null,"correct":true}
 {"question_id":"b-c90d572617:lifetime","system":"D","answerable":true,"text":"3 years","margin":null,"correct":true}
 {"question_id":"b-c90d572617:use_location","system":"D","answerable":true,"text":"USA","margin":null,"correct":true}
@@ -957,41 +957,41 @@
 {"question_id":"b-9aa23a077d:screen_size","system":"D","answerable":true,"text":"23.8 inches","margin":null,"correct":true}
 {"question_id":"b-9aa23a077d:assembly_location","system":"D","answerable":true,"text":"CN","margin":null,"correct":true}
 {"question_id":"b-9aa23a077d:report_date","system":"D","answerable":true,"text":"2020-06-29","margin":null,"correct":true}
-{"question_id":"b-752d87dff6:gwp_total","system":"D","answerable":true,"text":"485 kg CO2e","margin":null,"correct":false}
+{"question_id":"b-752d87dff6:gwp_total","system":"D","answerable":true,"text":"325 kg CO2e","margin":null,"correct":true}
 {"question_id":"b-752d87dff6:weight","system":"D","answerable":true,"text":"6.18 kg","margin":null,"correct":true}
 {"question_id":"b-752d87dff6:lifetime","system":"D","answerable":true,"text":"5 years","margin":null,"correct":true}
 {"question_id":"b-752d87dff6:screen_size","system":"D","answerable":true,"text":"23.8 inches","margin":null,"correct":true}
 {"question_id":"b-752d87dff6:use_location","system":"D","answerable":true,"text":"WW","margin":null,"correct":true}
 {"question_id":"b-752d87dff6:assembly_location","system":"D","answerable":true,"text":"CN","margin":null,"correct":true}
 {"question_id":"b-752d87dff6:report_date","system":"D","answerable":true,"text":"2020-1-8","margin":null,"correct":true}
-{"question_id":"b-0487d45f5f:gwp_total","system":"D","answerable":true,"text":"552 kg of CO2e","margin":null,"correct":false}
+{"question_id":"b-0487d45f5f:gwp_total","system":"D","answerable":true,"text":"358 kg CO2e","margin":null,"correct":true}
 {"question_id":"b-0487d45f5f:weight","system":"D","answerable":true,"text":"6.18 kg","margin":null,"correct":true}
 {"question_id":"b-0487d45f5f:lifetime","system":"D","answerable":true,"text":"5 years","margin":null,"correct":true}
 {"question_id":"b-0487d45f5f:screen_size","system":"D","answerable":true,"text":"23.8 inches","margin":null,"correct":true}
 {"question_id":"b-0487d45f5f:use_location","system":"D","answerable":true,"text":"WW","margin":null,"correct":true}
 {"question_id":"b-0487d45f5f:assembly_location","system":"D","answerable":true,"text":"CN","margin":null,"correct":true}
 {"question_id":"b-0487d45f5f:report_date","system":"D","answerable":true,"text":"2020-1-8","margin":null,"correct":true}
-{"question_id":"b-c1517b0238:gwp_total","system":"D","answerable":true,"text":"589 kg of CO2e","margin":null,"correct":false}
+{"question_id":"b-c1517b0238:gwp_total","system":"D","answerable":true,"text":"384 kg of CO2e","margin":null,"correct":true}
 {"question_id":"b-c1517b0238:weight","system":"D","answerable":true,"text":"7.12 kg","margin":null,"correct":true}
 {"question_id":"b-c1517b0238:lifetime","system":"D","answerable":true,"text":"2 years","margin":null,"correct":true}
 {"question_id":"b-c1517b0238:screen_size","system":"D","answerable":true,"text":"27 inches","margin":null,"correct":true}
 {"question_id":"b-c1517b0238:assembly_location","system":"D","answerable":true,"text":"CN","margin":null,"correct":true}
 {"question_id":"b-c1517b0238:report_date","system":"D","answerable":true,"text":"2019-10-28","margin":null,"correct":true}
-{"question_id":"b-61896eced5:gwp_total","system":"D","answerable":true,"text":"721 kg CO2e","margin":null,"correct":false}
+{"question_id":"b-61896eced5:gwp_total","system":"D","answerable":true,"text":"442 kg of CO2e","margin":null,"correct":true}
 {"question_id":"b-61896eced5:weight","system":"D","answerable":true,"text":"6.24 kg","margin":null,"correct":true}
 {"question_id":"b-61896eced5:lifetime","system":"D","answerable":true,"text":"5 years","margin":null,"correct":true}
 {"question_id":"b-61896eced5:screen_size","system":"D","answerable":true,"text":"23.8 inches","margin":null,"correct":true}
 {"question_id":"b-61896eced5:use_location","system":"D","answerable":true,"text":"WW","margin":null,"correct":true}
 {"question_id":"b-61896eced5:assembly_location","system":"D","answerable":true,"text":"CN","margin":null,"correct":true}
 {"question_id":"b-61896eced5:report_date","system":"D","answerable":true,"text":"2019-07-04","margin":null,"correct":true}
-{"question_id":"b-6344bd04ba:gwp_total","system":"D","answerable":true,"text":"305 kg CO2e","margin":null,"correct":true}
+{"question_id":"b-6344bd04ba:gwp_total","system":"D","answerable":true,"text":"305 kg of CO2e","margin":null,"correct":true}
 {"question_id":"b-6344bd04ba:weight","system":"D","answerable":true,"text":"5.2 kg","margin":null,"correct":true}
 {"question_id":"b-6344bd04ba:lifetime","system":"D","answerable":true,"text":"2 years","margin":null,"correct":true}
 {"question_id":"b-6344bd04ba:screen_size","system":"D","answerable":true,"text":"28 inches","margin":null,"correct":true}
 {"question_id":"b-6344bd04ba:assembly_location","system":"D","answerable":true,"text":"CN","margin":null,"correct":true}
 {"question_id":"b-6344bd04ba:report_date","system":"D","answerable":true,"text":"2019-08-09","margin":null,"correct":true}
-{"question_id":"b-a8cf657246:gwp_total","system":"D","answerable":true,"text":"910.61 kg CO2e","margin":null,"correct":false}
-{"question_id":"b-a8cf657246:weight","system":"D","answerable":true,"text":"6.8 kg","margin":null,"correct":true}
+{"question_id":"b-a8cf657246:gwp_total","system":"D","answerable":true,"text":"910.61 kg of CO2e","margin":null,"correct":false}
+{"question_id":"b-a8cf657246:weight","system":"D","answerable":true,"text":"5.96 kg","margin":null,"correct":false}
 {"question_id":"b-a8cf657246:screen_size","system":"D","answerable":true,"text":"24 inches","margin":null,"correct":true}
 {"question_id":"b-a8cf657246:use_location","system":"D","answerable":true,"text":"WW","margin":null,"correct":true}
 {"question_id":"b-a8cf657246:assembly_location","system":"D","answerable":true,"text":"ASIA","margin":null,"correct":true}
@@ -1010,14 +1010,14 @@
 {"question_id":"b-4793078147:use_location","system":"D","answerable":true,"text":"US","margin":null,"correct":true}
 {"question_id":"b-4793078147:assembly_location","system":"D","answerable":true,"text":"CN","margin":null,"correct":true}
 {"question_id":"b-4793078147:report_date","system":"D","answerable":true,"text":"2019-08-05","margin":null,"correct":true}
-{"question_id":"b-a324ce1dc5:gwp_total","system":"D","answerable":true,"text":"336 kg CO2e","margin":null,"correct":false}
+{"question_id":"b-a324ce1dc5:gwp_total","system":"D","answerable":true,"text":"243 kg of CO2e","margin":null,"correct":true}
 {"question_id":"b-a324ce1dc5:weight","system":"D","answerable":true,"text":"1.9 kg","margin":null,"correct":true}
 {"question_id":"b-a324ce1dc5:lifetime","system":"D","answerable":true,"text":"5 years","margin":null,"correct":true}
 {"question_id":"b-a324ce1dc5:screen_size","system":"D","answerable":true,"text":"15.6 inches","margin":null,"correct":true}
 {"question_id":"b-a324ce1dc5:use_location","system":"D","answerable":true,"text":"US","margin":null,"correct":true}
 {"question_id":"b-a324ce1dc5:assembly_location","system":"D","answerable":true,"text":"CN","margin":null,"correct":true}
 {"question_id":"b-a324ce1dc5:report_date","system":"D","answerable":true,"text":"2019-08-05","margin":null,"correct":true}
-{"question_id":"b-8acbcbdc46:gwp_total","system":"D","answerable":true,"text":"329 kg CO2e","margin":null,"correct":true}
+{"question_id":"b-8acbcbdc46:gwp_total","system":"D","answerable":true,"text":"329 kg of CO2e","margin":null,"correct":true}
 {"question_id":"b-8acbcbdc46:weight","system":"D","answerable":true,"text":"1.925 kg","margin":null,"correct":true}
 {"question_id":"b-8acbcbdc46:lifetime","system":"D","answerable":true,"text":"5 years","margin":null,"correct":true}
 {"question_id":"b-8acbcbdc46:screen_size","system":"D","answerable":true,"text":"15.6 inches","margin":null,"correct":true}
@@ -1030,8 +1030,8 @@
 {"question_id":"b-6114fb0552:gwp_manufacturing_ratio","system":"D","answerable":true,"text":"26%","margin":null,"correct":true}
 {"question_id":"b-45bef19721:gwp_total","system":"D","answerable":true,"text":"745 kg CO2-equivalent","margin":null,"correct":true}
 {"question_id":"b-45bef19721:weight","system":"D","answerable":true,"text":"3810 g","margin":null,"correct":true}
-{"question_id":"b-45bef19721:lifetime","system":"D","answerable":true,"text":"5 years","margin":null,"correct":true}
-{"question_id":"b-45bef19721:gwp_manufacturing_ratio","system":"D","answerable":true,"text":"20%","margin":null,"correct":true}
+{"question_id":"b-45bef19721:lifetime","system":"D","answerable":true,"text":"five years","margin":null,"correct":true}
+{"question_id":"b-45bef19721:gwp_manufacturing_ratio","system":"D","answerable":true,"text":"","margin":null,"correct":false}
 {"question_id":"b-b43250b431:gwp_total","system":"D","answerable":false,"text":"","margin":null,"correct":false}
 {"question_id":"b-b43250b431:weight","system":"D","answerable":false,"text":"","margin":null,"correct":false}
 {"question_id":"b-e4f137369a:gwp_total","system":"D","answerable":false,"text":"","margin":null,"correct":false}
@@ -1218,7 +1218,7 @@
 {"question_id":"b-f99cfb0f00:weight","system":"D","answerable":false,"text":"","margin":null,"correct":false}
 {"question_id":"b-da7777d28e:gwp_total","system":"D","answerable":false,"text":"","margin":null,"correct":false}
 {"question_id":"b-da7777d28e:weight","system":"D","answerable":false,"text":"","margin":null,"correct":false}
-{"question_id":"b-8ca34e811f:gwp_total","system":"D","answerable":false,"text":"268 kg CO2e","margin":null,"correct":false}
+{"question_id":"b-8ca34e811f:gwp_total","system":"D","answerable":false,"text":"217 kg CO2e","margin":null,"correct":false}
 {"question_id":"b-8ca34e811f:weight","system":"D","answerable":false,"text":"1.4 kg","margin":null,"correct":false}
 {"question_id":"b-15c68ad293:gwp_total","system":"D","answerable":false,"text":"","margin":null,"correct":false}
 {"question_id":"b-15c68ad293:weight","system":"D","answerable":false,"text":"","margin":null,"correct":false}
@@ -1243,7 +1243,7 @@
 {"question_id":"b-b85dbe7d50:gwp_total","system":"D","answerable":false,"text":"357 kg CO2e","margin":null,"correct":false}
 {"question_id":"b-b85dbe7d50:weight","system":"D","answerable":false,"text":"","margin":null,"correct":false}
 {"question_id":"b-4f034ee8af:gwp_total","system":"D","answerable":false,"text":"357 kg CO2e","margin":null,"correct":false}
-{"question_id":"b-4f034ee8af:weight","system":"D","answerable":false,"text":"2.94 kg","margin":null,"correct":false}
+{"question_id":"b-4f034ee8af:weight","system":"D","answerable":false,"text":"","margin":null,"correct":false}
 {"question_id":"b-6828ba3f48:gwp_total","system":"D","answerable":false,"text":"","margin":null,"correct":false}
 {"question_id":"b-6828ba3f48:weight","system":"D","answerable":false,"text":"","margin":null,"correct":false}
 {"question_id":"b-b2d821f0bf:gwp_total","system":"D","answerable":false,"text":"","margin":null,"correct":false}
