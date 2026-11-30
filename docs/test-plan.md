@@ -126,6 +126,21 @@ evidence in the text its reader was shown.
   parsers already read the mean, so C is given what they know. No rule was added for 230 V,
   which the vendor-independent parser does not know either, so comparison 6 stays like for
   like. The first run's answers are kept in the repository history.
+- **Second revision, added after the second development run (prompt sha256 `546dc18202cd`).**
+  Wrong answers fell from 57 to 10 for C and from 57 to 11 for C-oracle. In 2 of C's and 7
+  of C-oracle's, the reply held the right mean after an explanation of why it was chosen, so
+  it held two values. The reply is now structured output, a JSON object
+  with one string field, `answer`, and the prompt names that field; nothing else changed. A
+  reply that is not that object counts as declined. The second run's answers are kept in the
+  repository history.
+- **Settled for test: prompt sha256 `5e7e4a0106c1` with the answer schema.** On the third
+  development run C was wrong on 10 answerable questions: 4 Google energy figures given for
+  115 V, 3 Lenovo totals given as the 95th percentile despite the rule, and 3 misread values.
+  Its answers to questions about devices outside the corpus rose from 2 to 7 of 287 across the
+  three runs; each took the value of a device with a similar name that is in the corpus, and
+  one ("Lenovo T2224dA", beside "Lenovo ThinkVision T2224dA") may be the same device. No
+  rule was added for either, since a handful of development errors is too few to tune on
+  without fitting them.
 - **Planned comparisons.** Correct rate; paired bootstrap resampled by device, 10,000
   resamples; Holm-adjusted across these six:
   1. C minus B, all answerable questions;

@@ -7,9 +7,10 @@
   "model": "claude-haiku-5-5",
   "effort": "low",
   "max_tokens": 2048,
-  "prompt_sha256": "546dc18202cd75dbc3a8dcf36e6694b29cbaf5a1b02862b2cce8fae74614cc5e",
-  "usd_for_these_answers": 0.8494,
+  "prompt_sha256": "5e7e4a0106c1dd64f8b371dc030041bab53662f05d06cb9707810c8d770132ea",
+  "answer_schema_sha256": "21f544defb4c21a3b1235f43bea0efb08abacd178eb4f55d54aa80a49acf1537",
+  "usd_for_these_answers": 0.8792,
   "api_calls_this_run": 2355,
-  "usd_all_runs": 1.6931,
+  "usd_all_runs": 2.5723,
   "cap_usd": 10.0
 }

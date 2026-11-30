@@ -12,6 +12,8 @@ import pytest
 
 from specsearch.eval.answer_run import _llm_read_all
 from specsearch.eval.llm_reader import (
+    ANSWER_SCHEMA,
+    EFFORT,
     LONG_PROMPT,
     MAX_TOKENS,
     NOT_STATED,
@@ -38,6 +40,11 @@ CHUNK = Chunk(
     page=2,
     text="Lenovo PCF ThinkPad X\nElement: Product Weight | Unit: kg | Input: 1.3",
 )
+
+
+def said(answer: str) -> str:
+    """A reply in the structured form the reader asks for."""
+    return json.dumps({"answer": answer})
 
 
 class FakeClient:
@@ -78,7 +85,7 @@ def _reader(tmp_path: Path, client: FakeClient, cap: float = 10.0) -> LLMReader:
 def test_the_answer_key_never_reaches_the_reader(tmp_path: Path) -> None:
     unrelated = CHUNK.model_copy(update={"text": "Assembly Location | China"})
     q = Q.model_copy(update={"gold_value": 987.654})
-    client = FakeClient(lambda _: (NOT_STATED, "end_turn"))
+    client = FakeClient(lambda _: (said(NOT_STATED), "end_turn"))
     _llm_read_all("C", [(q, [unrelated], True)], _reader(tmp_path, client))
     sent = json.dumps(client.requests)
     assert "987.654" not in sent and "987" not in sent
@@ -88,12 +95,15 @@ def test_the_answer_key_never_reaches_the_reader(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("text", "stop", "answer", "correct"),
     [
-        ("1.3 kg", "end_turn", "1.3 kg", True),
-        ("2.1 kg", "end_turn", "2.1 kg", False),
-        (NOT_STATED, "end_turn", "", False),
-        (f"{NOT_STATED}.", "end_turn", "", False),
+        (said("1.3 kg"), "end_turn", "1.3 kg", True),
+        (said(" 1.3 kg "), "end_turn", "1.3 kg", True),
+        (said("2.1 kg"), "end_turn", "2.1 kg", False),
+        (said(NOT_STATED), "end_turn", "", False),
+        (said(f"{NOT_STATED}."), "end_turn", "", False),
         ("", "refusal", "", False),
-        ("1.3", "max_tokens", "", False),
+        ('{"answer": "1.3', "max_tokens", "", False),
+        ("1.3 kg", "end_turn", "", False),
+        ('{"value": "1.3 kg"}', "end_turn", "", False),
     ],
 )
 def test_replies_become_answers(
@@ -106,15 +116,15 @@ def test_replies_become_answers(
 
 
 def test_no_chunks_means_no_call_and_a_decline(tmp_path: Path) -> None:
-    client = FakeClient(lambda _: ("1.3 kg", "end_turn"))
+    client = FakeClient(lambda _: (said("1.3 kg"), "end_turn"))
     (a,) = _llm_read_all("C-oracle", [(Q, [], True)], _reader(tmp_path, client))
     assert client.requests == [] and a.text == ""
 
 
 def test_replies_are_cached_across_readers(tmp_path: Path) -> None:
-    first = FakeClient(lambda _: ("1.3 kg", "end_turn"))
+    first = FakeClient(lambda _: (said("1.3 kg"), "end_turn"))
     _llm_read_all("C", [(Q, [CHUNK], True)], _reader(tmp_path, first))
-    again = FakeClient(lambda _: ("wrong", "end_turn"))
+    again = FakeClient(lambda _: (said("wrong"), "end_turn"))
     reader = _reader(tmp_path, again)
     (a,) = _llm_read_all("C", [(Q, [CHUNK], True)], reader)
     assert len(first.requests) == 1 and again.requests == []
@@ -123,16 +133,20 @@ def test_replies_are_cached_across_readers(tmp_path: Path) -> None:
 
 
 def test_request_settings(tmp_path: Path) -> None:
-    client = FakeClient(lambda _: ("1.3 kg", "end_turn"))
+    client = FakeClient(lambda _: (said("1.3 kg"), "end_turn"))
     _llm_read_all("C", [(Q, [CHUNK], True)], _reader(tmp_path, client))
     (req,) = client.requests
     assert req["model"] == "claude-haiku-5-5" and req["max_tokens"] == MAX_TOKENS
     assert "temperature" not in req  # rejected by the API version the SDK sends
+    assert req["output_config"] == {
+        "effort": EFFORT,
+        "format": {"type": "json_schema", "schema": ANSWER_SCHEMA},
+    }
     assert req["messages"][0]["content"].endswith(f"Question: {Q.text}")
 
 
 def test_spending_is_recorded_and_survives_a_restart(tmp_path: Path) -> None:
-    client = FakeClient(lambda _: ("1.3 kg", "end_turn"))
+    client = FakeClient(lambda _: (said("1.3 kg"), "end_turn"))
     _llm_read_all("C", [(Q, [CHUNK], True)], _reader(tmp_path, client))
     assert Ledger(tmp_path / "spend.json", 10.0).spent == pytest.approx(
         price("claude-haiku-5-5", 1000, 100)
@@ -140,7 +154,7 @@ def test_spending_is_recorded_and_survives_a_restart(tmp_path: Path) -> None:
 
 
 def test_the_cap_stops_calls_before_they_are_made(tmp_path: Path) -> None:
-    client = FakeClient(lambda _: ("1.3 kg", "end_turn"))
+    client = FakeClient(lambda _: (said("1.3 kg"), "end_turn"))
     with pytest.raises(SpendCapReached):
         _llm_read_all("C", [(Q, [CHUNK], True)], _reader(tmp_path, client, cap=1e-6))
     assert client.requests == []

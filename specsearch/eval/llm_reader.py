@@ -47,12 +47,20 @@ carbon footprint reports.
 - Use only the excerpts, not outside knowledge.
 - The excerpts may describe several devices. Answer only for the device the question names.
 - If an estimate is given both as a mean and as a percentile or upper bound, give the mean.
-- Reply with only the value and its unit as the excerpts give it, in plain text with no \
-formatting or explanation, for example "12.3 kg", "350 kg CO2e", "18%", "4 years", "US" or \
-"2021/03/15".
-- If the excerpts do not state the value for that device, reply NOT_STATED."""
+- Set `answer` to only the value and its unit as the excerpts give it, with no formatting or \
+explanation, for example "12.3 kg", "350 kg CO2e", "18%", "4 years", "US" or "2021/03/15".
+- If the excerpts do not state the value for that device, set `answer` to NOT_STATED."""
 
 PROMPT_SHA256 = hashlib.sha256(SYSTEM.encode()).hexdigest()
+
+ANSWER_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {"answer": {"type": "string"}},
+    "required": ["answer"],
+    "additionalProperties": False,
+}
+"""Structured output: the reply is {"answer": ...}, so no explanation can sit beside the value."""
+SCHEMA_SHA256 = hashlib.sha256(json.dumps(ANSWER_SCHEMA, sort_keys=True).encode()).hexdigest()
 
 
 class Reply(BaseModel):
@@ -66,9 +74,13 @@ class Reply(BaseModel):
 
 def answer_text(r: Reply) -> str:
     """The answer to grade, or "" when the reader declined, refused or was cut off."""
-    if r.stop_reason != "end_turn" or NOT_STATED in r.text:
+    if r.stop_reason != "end_turn":
         return ""
-    return r.text.strip()
+    try:
+        said = str(json.loads(r.text)["answer"]).strip()
+    except (ValueError, KeyError, TypeError):
+        return ""  # structured output rules this out; a reply that is not JSON counts as declined
+    return "" if NOT_STATED in said else said
 
 
 def price(
@@ -82,7 +94,8 @@ def price(
 
 
 def worst_case_usd(model: str, user: str) -> float:
-    tokens = math.ceil((len(SYSTEM) + len(user)) / CHARS_PER_TOKEN_FLOOR)
+    chars = len(SYSTEM) + len(json.dumps(ANSWER_SCHEMA)) + len(user)
+    tokens = math.ceil(chars / CHARS_PER_TOKEN_FLOOR)
     return price(model, tokens, MAX_TOKENS)
 
 
@@ -140,6 +153,7 @@ class LLMReader:
             "effort": EFFORT,
             "max_tokens": MAX_TOKENS,
             "prompt_sha256": PROMPT_SHA256,
+            "answer_schema_sha256": SCHEMA_SHA256,
         }
         self.ledger = ledger or Ledger(LEDGER, CAP_USD)
         self.calls = 0
@@ -172,7 +186,10 @@ class LLMReader:
                 max_tokens=MAX_TOKENS,
                 system=SYSTEM,
                 thinking={"type": "adaptive"},
-                output_config={"effort": EFFORT},
+                output_config={
+                    "effort": EFFORT,
+                    "format": {"type": "json_schema", "schema": ANSWER_SCHEMA},
+                },
                 messages=[{"role": "user", "content": user}],
             )
         except BaseException:
