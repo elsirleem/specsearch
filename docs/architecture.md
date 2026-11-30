@@ -138,9 +138,11 @@ of what it misses; the vendor-independent parser still beats it (results.md).
 ## ADR-15 An agentic reader
 Context: with the LLM reader, retrieval is again the larger cost: on test, 106 of the 194
 questions C misses lacked the evidence in its text, and C-oracle is right on 98.2% against C's
-92.0%. Decision: D is C's reader with two tools, `search` (C's retrieval, for a query the model
-writes) and `read_page`, in a loop written by hand and bounded at 6 calls a question. D starts
-from exactly what C is shown, so D minus C is the value of letting the model look further. No
-agent framework: the loop is about 60 lines, every call goes through C's ledger and cache, and
-the tests drive it with a scripted client. The spend cap was raised to $25 by the author.
-Method and comparisons: test-plan.md, addendum on an agentic reader.
+92.0%. Decision: D escalates. It keeps C's answer wherever C answers; where C declines, an agent
+starts from the same chunks with C's prompt, a paragraph on two tools, `search` (C's retrieval,
+for a query the model writes) and `read_page`, and a loop written by hand and bounded at 6
+calls. Giving the model tools on every question was tried first, on development questions, and
+rejected: with tools on offer it skipped C's mean rule on half the Lenovo totals (test-plan.md,
+addendum on an agentic reader). No agent framework: the loop is about 60 lines, every call goes
+through C's ledger and cache, and the tests drive it with a scripted client. The spend cap was
+raised to $25 by the author.

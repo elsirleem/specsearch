@@ -12,19 +12,24 @@ import pytest
 from specsearch.eval.agent_reader import (
     MAX_CALLS,
     PAGE_CHARS,
+    SYSTEM,
     TOOLS,
     AgentReader,
+    Episode,
     Library,
     first_message,
 )
 from specsearch.eval.llm_reader import (
     ANSWER_SCHEMA,
     EFFORT,
+    NO_CONTEXT,
     NOT_STATED,
     Ledger,
+    Reply,
     SpendCapReached,
     answer_text,
 )
+from specsearch.eval.llm_reader import SYSTEM as C_SYSTEM
 from specsearch.schemas import Chunk, Question
 
 QUESTION = "What is the product weight of the ThinkPad X?"
@@ -40,6 +45,19 @@ FOUND = Chunk(
     body="Element: Product Weight | Unit: kg | Input: 1.3",
 )
 
+
+def _c(answer: str) -> Reply:
+    """C's reply to the same question, as its cache holds it."""
+    return Reply(
+        text=json.dumps({"answer": answer}),
+        stop_reason="end_turn",
+        input_tokens=500,
+        output_tokens=50,
+        usd=0.0001,
+    )
+
+
+C_DECLINED = _c(NOT_STATED)
 Step = tuple[list[SimpleNamespace], str]
 
 
@@ -95,15 +113,34 @@ def _reader(tmp_path: Path, client: ScriptedClient, cap: float = 25.0) -> AgentR
     )
 
 
-def _read(reader: AgentReader, library: Library | None = None, index: str = "idx") -> Any:
-    (episode,) = reader.read([(QUESTION, [SEEN])], library or _library(), index)
+def _read(
+    reader: AgentReader,
+    library: Library | None = None,
+    index: str = "idx",
+    first: Reply = C_DECLINED,
+) -> Episode:
+    (episode,) = reader.read([(QUESTION, [SEEN])], library or _library(), index, [first])
     return episode
 
 
-def test_answers_at_once_when_the_excerpts_suffice(tmp_path: Path) -> None:
+def test_when_c_answers_d_keeps_its_answer_and_calls_nothing(tmp_path: Path) -> None:
+    client = ScriptedClient([([text("wrong")], "end_turn")])
+    reader = _reader(tmp_path, client)
+    e = _read(reader, first=_c("1.3 kg"))
+    assert answer_text(e) == "1.3 kg" and not e.escalated and e.calls == 1
+    assert client.requests == [] and reader.calls == 0 and e.usd == pytest.approx(0.0001)
+
+
+def test_when_c_declines_the_agent_runs(tmp_path: Path) -> None:
     client = ScriptedClient([([text("1.3 kg")], "end_turn")])
     e = _read(_reader(tmp_path, client))
-    assert answer_text(e) == "1.3 kg" and e.calls == 1 and e.tools == []
+    assert answer_text(e) == "1.3 kg" and e.escalated and e.calls == 2 and e.tools == []
+
+
+def test_when_c_had_nothing_to_read_the_agent_runs(tmp_path: Path) -> None:
+    client = ScriptedClient([([text("1.3 kg")], "end_turn")])
+    e = _read(_reader(tmp_path, client), first=NO_CONTEXT)
+    assert e.escalated and e.calls == 1  # C made no call
 
 
 def test_searches_then_answers(tmp_path: Path) -> None:
@@ -113,7 +150,7 @@ def test_searches_then_answers(tmp_path: Path) -> None:
     )
     e = _read(_reader(tmp_path, client), _library(searched))
     assert searched == ["ThinkPad X weight"]
-    assert answer_text(e) == "1.3 kg" and e.calls == 2
+    assert answer_text(e) == "1.3 kg" and e.calls == 3
     assert e.tools == ["search: ThinkPad X weight"]
     assistant, results = client.requests[1]["messages"][1:]
     assert assistant["content"][0] is THINKING  # thinking goes back unchanged
@@ -154,7 +191,7 @@ def test_errors_reach_the_model_as_errors(tmp_path: Path) -> None:
 def test_the_call_limit_declines(tmp_path: Path) -> None:
     client = ScriptedClient([([tool("search", query="again")], "tool_use")])
     e = _read(_reader(tmp_path, client))
-    assert len(client.requests) == MAX_CALLS and e.calls == MAX_CALLS
+    assert len(client.requests) == MAX_CALLS and e.calls == 1 + MAX_CALLS
     assert e.stop_reason == "max_calls" and answer_text(e) == ""
 
 
@@ -171,8 +208,8 @@ def test_the_answer_key_never_reaches_the_model(tmp_path: Path) -> None:
     client = ScriptedClient(
         [([tool("search", query="weight")], "tool_use"), ([text("1.3 kg")], "end_turn")]
     )
-    # the reader is given what run_agent_answers gives it: question text and chunks
-    _reader(tmp_path, client).read([(q.text, [SEEN])], _library(), "idx")
+    # the reader is given what run_agent_answers gives it: question text, chunks, C's reply
+    _reader(tmp_path, client).read([(q.text, [SEEN])], _library(), "idx", [C_DECLINED])
     sent = json.dumps(client.requests, default=vars)
     assert "987" not in sent and q.text in sent
 
@@ -181,6 +218,7 @@ def test_request_settings(tmp_path: Path) -> None:
     client = ScriptedClient([([text("1.3 kg")], "end_turn")])
     _read(_reader(tmp_path, client))
     (req,) = client.requests
+    assert req["system"] == SYSTEM and SYSTEM.startswith(C_SYSTEM + "\n\n")
     assert req["tools"] == TOOLS and all(t["strict"] for t in TOOLS)
     assert req["output_config"] == {
         "effort": EFFORT,
@@ -212,5 +250,6 @@ def test_every_call_is_paid_for(tmp_path: Path) -> None:
     script: list[Step] = [([tool("search", query="q")], "tool_use"), ([text("1.3 kg")], "end_turn")]
     reader = _reader(tmp_path, ScriptedClient(script))
     e = _read(reader)
-    assert reader.calls == 2 and e.input_tokens == 2000 and e.output_tokens == 200
-    assert Ledger(tmp_path / "spend.json", 25.0).spent == pytest.approx(e.usd)
+    assert reader.calls == 2 and e.input_tokens == 500 + 2000 and e.output_tokens == 50 + 200
+    agent_usd = Ledger(tmp_path / "spend.json", 25.0).spent  # C's call was paid when C ran
+    assert e.usd == pytest.approx(0.0001 + agent_usd)

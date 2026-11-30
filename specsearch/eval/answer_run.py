@@ -297,7 +297,7 @@ def agent_run_dir(corpus: str, split: str, chunker: str, retriever: str, model: 
 def run_agent_answers(
     corpus: str, split: str, chunker: str, retriever: str, reader: AgentReader
 ) -> Path:
-    """D starts from what C is shown, and its tools search the same index C's chunks came from."""
+    """D is C's answer, or, where C declines, an agent whose tools search C's index."""
     qset = _load(corpus)
     qs = in_split(qset.questions, split)
     ooc = in_split(qset.out_of_corpus, split)
@@ -310,8 +310,14 @@ def run_agent_answers(
     def search(query: str) -> list[Chunk]:
         return _within_budget([by_id[s.chunk_id] for s in r.query(query, TOP_K)])
 
+    # C's replies come from its cache when C has run on this split; one ledger for both
+    first_reader = LLMReader(reader.name, ledger=reader.ledger)
+    first = first_reader.read([(q.text, [c.text for c in cs]) for q, cs, _ in items])
     episodes = reader.read(
-        [(q.text, cs) for q, cs, _ in items], Library(search, chunks), f"{chunker}/{retriever}"
+        [(q.text, cs) for q, cs, _ in items],
+        Library(search, chunks),
+        f"{chunker}/{retriever}",
+        first,
     )
     answers = []
     for (q, _, answerable), e in zip(items, episodes, strict=True):
@@ -339,7 +345,7 @@ def run_agent_answers(
                 "budget_chars": BUDGET,
                 **reader.settings,
                 "usd_for_these_answers": round(reader.answers_usd, 4),
-                "api_calls_this_run": reader.calls,
+                "api_calls_this_run": reader.calls + first_reader.calls,
                 "usd_all_runs": round(reader.ledger.spent, 4),
                 "cap_usd": reader.ledger.cap,
             },
@@ -352,6 +358,7 @@ def run_agent_answers(
     with (run_dir / "steps.jsonl").open("w") as f:
         for (q, _, _), e in zip(items, episodes, strict=True):
             row = {"question_id": q.question_id, "calls": e.calls, "stop": e.stop_reason}
+            row["escalated"] = e.escalated
             f.write(json.dumps({**row, "tools": e.tools, "usd": round(e.usd, 6)}) + "\n")
     return run_dir
 

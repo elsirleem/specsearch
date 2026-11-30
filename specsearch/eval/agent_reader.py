@@ -1,9 +1,12 @@
-"""An agentic reader (D): C's reader, given tools to search again and to read a page in full.
+"""An agentic reader (D): C, escalated to an agent with tools when C declines.
 
-D starts from exactly what C is shown, so D minus C is the value of letting the model look
-further. The loop is written by hand and bounded, and every call goes through C's ledger and
-cache. The tools reach the index and the parsed pages, never the answer key. See the addendum
-of 30 November 2026 (an agentic reader) in docs/test-plan.md.
+D keeps C's answer whenever C answers. When C replies NOT_STATED, D starts again from the same
+chunks with C's prompt, a paragraph on two tools (search again; read a page in full), and a
+loop written by hand and bounded. So D minus C is the value of letting the model look further
+where the retrieved text was not enough. On development questions, giving the model tools on
+every question made it skip C's mean rule (docs/test-plan.md, addendum on an agentic reader).
+Every call goes through C's ledger and cache. The tools reach the index and the parsed pages,
+never the answer key.
 """
 
 from __future__ import annotations
@@ -31,28 +34,25 @@ from specsearch.eval.llm_reader import (
     CachedModel,
     Ledger,
     Reply,
+    answer_text,
     price,
 )
+from specsearch.eval.llm_reader import PROMPT_SHA256 as C_PROMPT_SHA256
+from specsearch.eval.llm_reader import SYSTEM as C_SYSTEM
 from specsearch.schemas import Chunk
 
 MAX_CALLS = 6
-"""API calls per question. A reply still asking for a tool after this many counts as declined."""
+"""API calls after escalation. A reply still asking for a tool after this many is declined."""
 PAGE_CHARS = 8_000
 """The most of one page `read_page` returns, after the document's title."""
 
-SYSTEM = """\
-You answer questions about electronic devices using excerpts from their manufacturers' product \
-carbon footprint reports.
-
-- Use only the excerpts and what your tools return, not outside knowledge.
-- Each excerpt is labelled with its document and page. If the excerpts do not settle the \
-question, use `search` to look for more, or `read_page` to read a page in full.
-- The excerpts may describe several devices. Answer only for the device the question names.
-- If an estimate is given both as a mean and as a percentile or upper bound, give the mean.
-- Set `answer` to only the value and its unit as the excerpts give it, with no formatting or \
-explanation, for example "12.3 kg", "350 kg CO2e", "18%", "4 years", "US" or "2021/03/15".
-- If neither the excerpts nor your tools give the value for that device, set `answer` to \
-NOT_STATED."""
+TOOLS_NOTE = (
+    "If the excerpts do not settle the question, use `search` to look for more excerpts or "
+    "`read_page` to read a page in full. Each excerpt is labelled with its document and page, "
+    "and what the tools return counts as excerpts."
+)
+SYSTEM = C_SYSTEM + "\n\n" + TOOLS_NOTE
+"""C's prompt word for word, then one paragraph on the tools."""
 
 PROMPT_SHA256 = hashlib.sha256(SYSTEM.encode()).hexdigest()
 
@@ -105,6 +105,8 @@ class Episode(Reply):
     calls: int = 0
     tools: list[str] = Field(default_factory=list)
     """Each tool call, in order, such as "search: Lenovo M70 weight"."""
+    escalated: bool = False
+    """Whether C declined, so the agent ran."""
 
 
 def label(c: Chunk) -> str:
@@ -158,7 +160,7 @@ def _describe(name: str, args: dict[str, Any]) -> str:
 
 
 class AgentReader(CachedModel):
-    """D: reads what C is shown, and may search and read pages before it answers."""
+    """D: C's answer if C answers; otherwise an agent that may search and read pages."""
 
     row = Episode
 
@@ -179,6 +181,7 @@ class AgentReader(CachedModel):
             "tools_sha256": TOOLS_SHA256,
             "max_calls": MAX_CALLS,
             "page_chars": PAGE_CHARS,
+            "escalates_after": f"C, prompt sha256 {C_PROMPT_SHA256}",
         }
         super().__init__(model, settings, client, ledger, cache_dir, workers)
 
@@ -252,17 +255,43 @@ class AgentReader(CachedModel):
         )
 
     def read(
-        self, items: Sequence[tuple[str, Sequence[Chunk]]], library: Library, index: str
+        self,
+        items: Sequence[tuple[str, Sequence[Chunk]]],
+        library: Library,
+        index: str,
+        first: Sequence[Reply],
     ) -> list[Episode]:
-        """One episode per (question, chunks), in order. Runs only the uncached ones.
+        """One episode per (question, chunks), in order, given C's reply to each (`first`).
 
-        `index` names the chunker and retriever the tools search, so an episode cached for one
-        index is never reused for another.
+        Where C answered, the episode is C's reply and costs nothing more. Where C declined, the
+        agent runs, unless it ran before: `index` names the chunker and retriever the tools
+        search, so an episode cached for one index is never reused for another.
         """
         users = [first_message(q, cs) for q, cs in items]
         keys = [content_key(f"{index}\n{u}") for u in users]
-        todo = sorted({(k, u) for k, u in zip(keys, users, strict=True) if k not in self._cache})
+        up = [not answer_text(r) for r in first]
+        todo = sorted(
+            {(k, u) for k, u, e in zip(keys, users, up, strict=True) if e and k not in self._cache}
+        )
         self._run_all([(k, partial(self._episode, u, library)) for k, u in todo])
-        out = [cast(Episode, self._cache[k]) for k in keys]
+        out = []
+        for k, c, escalate in zip(keys, first, up, strict=True):
+            asked = 0 if c.stop_reason == "no_context" else 1
+            if not escalate:
+                out.append(Episode(**c.model_dump(), calls=asked))
+                continue
+            e = cast(Episode, self._cache[k])
+            out.append(
+                Episode(
+                    text=e.text,
+                    stop_reason=e.stop_reason,
+                    input_tokens=c.input_tokens + e.input_tokens,
+                    output_tokens=c.output_tokens + e.output_tokens,
+                    usd=c.usd + e.usd,
+                    calls=asked + e.calls,
+                    tools=e.tools,
+                    escalated=True,
+                )
+            )
         self.answers_usd += sum(e.usd for e in out)
         return out

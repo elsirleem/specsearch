@@ -697,9 +697,9 @@ def agent_tables(
         f"`{cfg['prompt_sha256'][:12]}`, tools sha256 `{cfg['tools_sha256'][:12]}`, at most "
         f"{cfg['max_calls']} calls a question; these answers cost "
         f"${cfg['usd_for_these_answers']:.2f} (all LLM runs ${cfg['usd_all_runs']:.2f} of a "
-        f"${cfg['cap_usd']:.0f} cap). Each cell: correct / wrong; the rest declined. D starts from "
-        "what C is shown and may search and read pages; C-oracle and the parser are given the "
-        "correct document.",
+        f"${cfg['cap_usd']:.0f} cap). Each cell: correct / wrong; the rest declined. D is C's "
+        "answer, or, where C declines, an agent that may search and read pages; C-oracle and "
+        "the parser are given the correct document.",
         "",
         "| questions | n | " + " | ".join(AGENT_SYSTEMS) + " |",
         "|---|---:|" + "---:|" * len(AGENT_SYSTEMS),
@@ -731,12 +731,14 @@ def agent_tables(
     calls = collections.Counter(row["calls"] for row in steps)
     tools = collections.Counter(t.split(":")[0] for row in steps for t in row["tools"])
     searched = sum(1 for row in steps if row["tools"])
+    up = sum(1 for row in steps if row.get("escalated"))
+    limit = sum(1 for row in steps if row["stop"] == "max_calls")
     out += [
         "",
-        f"How D worked, over all {len(steps)} questions: it used a tool on {searched} "
-        f"({searched / len(steps):.1%}), with {tools['search']} searches and "
-        f"{tools['read_page']} page reads; {calls[cfg['max_calls']]} reached the limit of "
-        f"{cfg['max_calls']} calls. Mean calls a question: "
+        f"How D worked, over all {len(steps)} questions: C declined {up} "
+        f"({up / len(steps):.1%}), which went to the agent. It used a tool on {searched}, with "
+        f"{tools['search']} searches and {tools['read_page']} page reads, and {limit} reached "
+        f"the limit of {cfg['max_calls']} calls. Mean API calls a question, C's included: "
         f"{sum(r['calls'] for r in steps) / len(steps):.2f}.",
         "",
         "| API calls | " + " | ".join(str(n) for n in sorted(calls)) + " |",

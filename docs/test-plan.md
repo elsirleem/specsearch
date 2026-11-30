@@ -188,6 +188,20 @@ against C's 92.0%.
   tools did not cause these; the prompt did, most likely the sentence C's prompt lacks,
   "Answer as soon as you can". It was removed, and nothing else changed. The first run's
   answers are kept in the repository history.
+- **Second revision, added after the second development run (prompt sha256
+  `3812d413ead2`).** Removing the sentence changed nothing: D was again right on 96.7% and
+  wrong on 3.0%, with 24 Lenovo totals given as the headline figure against C's 3. Between the
+  two runs 39 answers changed, so a difference of a few questions is noise. A test on the 51
+  development Lenovo totals, one call each, found the cause (right / wrong): C as it is,
+  48 / 3; with labelled excerpts, 47 / 4; with the tools in the request, 43 / 8; D's prompt
+  without tools, 41 / 10; D's prompt with tools, 26 / 25; C's prompt followed by a paragraph on
+  the tools, 41 / 10 and 40 / 11 in two runs. Offering tools on every question makes the model
+  skip the mean rule, whatever the wording. So D now escalates: it keeps C's answer wherever C
+  answers, and only where C declines does it start again from the same chunks, with tools,
+  C's prompt word for word and that paragraph, for at most 6 further calls. D minus C is then
+  the value of searching where the retrieved text was not enough; by construction D is never
+  right less often than C, and comparison 1 tests whether its gain is more than noise. The
+  test cost $0.10, in the ledger. The second run's answers are kept in the repository history.
 - **Planned comparisons.** Correct rate; paired bootstrap resampled by device, 10,000
   resamples; Holm-adjusted across these five:
   1. D minus C, all answerable questions: whether searching helps;
