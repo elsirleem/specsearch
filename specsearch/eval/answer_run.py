@@ -1,7 +1,8 @@
-"""End-to-end answers: structured lookup (A) against retrieve-then-read (B).
+"""End-to-end answers: structured lookup (A) against retrieve-then-read (B, and C with an LLM).
 
 B-oracle reads only the correct document, so B-oracle minus B is the cost of retrieval, and
-A minus B-oracle is the cost of reading without vendor rules.
+A minus B-oracle is the cost of reading without vendor rules. C and C-oracle are the same with
+an LLM reader (docs/test-plan.md, addendum of 30 November 2026).
 """
 
 from __future__ import annotations
@@ -25,12 +26,17 @@ from specsearch.eval.harness import (
     make_chunks,
 )
 from specsearch.eval.harness import load_questions as _load
+from specsearch.eval.llm_reader import LLMReader, answer_text
 from specsearch.eval.reader import ExtractiveReader, best_span
 from specsearch.ingest.parse import load_pages
+from specsearch.retrievers.base import Retriever
 from specsearch.schemas import Chunk, Page, Question
 from specsearch.structured import generic
 from specsearch.structured import parser as parser_module
 from specsearch.structured.parser import ALL_VENDORS, RecordStore, extract, pattern_count
+
+Item = tuple[Question, list[Chunk], bool]
+"""A question, the chunks a reader is shown, and whether the corpus can answer it."""
 
 
 class Answer(BaseModel):
@@ -163,6 +169,16 @@ def run_parsers(corpus: str, split: str) -> Path:
     return run_dir
 
 
+def _retrieved(
+    r: Retriever, by_id: dict[str, Chunk], qs: list[Question], ooc: list[Question]
+) -> list[Item]:
+    """What a reader is shown: the top chunks, in rank order, up to the character budget."""
+    return [
+        (q, _within_budget([by_id[s.chunk_id] for s in r.query(q.text, TOP_K)]), answerable)
+        for q, answerable in [(q, True) for q in qs] + [(q, False) for q in ooc]
+    ]
+
+
 def run_answers(corpus: str, split: str, chunker: str, retriever: str) -> Path:
     qset = _load(corpus)
     qs = in_split(qset.questions, split)
@@ -180,10 +196,7 @@ def run_answers(corpus: str, split: str, chunker: str, retriever: str) -> Path:
     r = build_retriever(retriever)
     r.index(chunks)
     t0 = time.perf_counter()
-    items = [
-        (q, _within_budget([by_id[s.chunk_id] for s in r.query(q.text, TOP_K)]), answerable)
-        for q, answerable in [(q, True) for q in qs] + [(q, False) for q in ooc]
-    ]
+    items = _retrieved(r, by_id, qs, ooc)
     answers += _read_all("B", items, reader)
     seconds = time.perf_counter() - t0
 
@@ -199,6 +212,72 @@ def run_answers(corpus: str, split: str, chunker: str, retriever: str) -> Path:
                 "reader": reader.name,
                 "budget_chars": BUDGET,
                 "seconds_for_B": seconds,
+            },
+            indent=2,
+        )
+    )
+    with (run_dir / "answers.jsonl").open("w") as f:
+        for a in answers:
+            f.write(a.model_dump_json() + "\n")
+    return run_dir
+
+
+def _llm_read_all(system: str, items: list[Item], reader: LLMReader) -> list[Answer]:
+    replies = reader.read([(q.text, [c.text for c in cs]) for q, cs, _ in items])
+    out = []
+    for (q, _, answerable), reply in zip(items, replies, strict=True):
+        text = answer_text(reply)
+        out.append(
+            Answer(
+                question_id=q.question_id,
+                system=system,
+                answerable=answerable,
+                text=text,
+                margin=float("inf") if text else float("-inf"),
+                correct=_grade(q, text, answerable),
+            )
+        )
+    return out
+
+
+def llm_run_dir(corpus: str, split: str, chunker: str, retriever: str, model: str) -> Path:
+    return RESULTS_DIR / f"llm-{model}-{corpus}-{split}-{chunker}-{retriever}"
+
+
+def run_llm_answers(
+    corpus: str, split: str, chunker: str, retriever: str, reader: LLMReader
+) -> Path:
+    """C reads what B was shown; C-oracle reads every chunk of the correct document."""
+    qset = _load(corpus)
+    qs = in_split(qset.questions, split)
+    ooc = in_split(qset.out_of_corpus, split)
+    chunks = make_chunks(qset.doc_ids, chunker)
+    by_doc: dict[str, list[Chunk]] = {}
+    for c in chunks:
+        by_doc.setdefault(c.doc_id, []).append(c)
+    r = build_retriever(retriever)
+    r.index(chunks)
+
+    # C first: if the spending cap stops the run, the comparison that matters most is complete
+    answers = _llm_read_all("C", _retrieved(r, {c.chunk_id: c for c in chunks}, qs, ooc), reader)
+    oracle = [(q, by_doc.get(q.gold_doc_id, []), True) for q in qs]
+    answers += _llm_read_all("C-oracle", oracle, reader)
+
+    run_dir = llm_run_dir(corpus, split, chunker, retriever, reader.name)
+    run_dir.mkdir(parents=True, exist_ok=True)
+    (run_dir / "config.json").write_text(
+        json.dumps(
+            {
+                "corpus": corpus,
+                "split": split,
+                "chunker": chunker,
+                "retriever": retriever,
+                "budget_chars": BUDGET,
+                **reader.settings,
+                "usd_for_these_answers": round(reader.answers_usd, 4),
+                "api_calls_this_run": reader.calls,
+                "usd_all_runs": round(reader.ledger.spent, 4),
+                "cap_usd": reader.ledger.cap,
             },
             indent=2,
         )

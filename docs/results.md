@@ -271,3 +271,7 @@ Parser misses by vendor and field:
 | A-vendor | Lenovo | report_date | 0 | 2 |
 | A-vendor | Seagate | gwp_total | 0 | 1 |
 | A-vendor | Seagate | gwp_use_ratio | 0 | 2 |
+
+## Test set: LLM reader (added later, see test-plan.md addendum of 30 November)
+
+Not run on test questions yet (`specsearch llm-answers --split test`).

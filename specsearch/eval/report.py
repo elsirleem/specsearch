@@ -8,7 +8,14 @@ from pathlib import Path
 
 import numpy as np
 
-from specsearch.eval.answer_run import Answer, load_answers, net_score, outcome, tune_threshold
+from specsearch.eval.answer_run import (
+    Answer,
+    llm_run_dir,
+    load_answers,
+    net_score,
+    outcome,
+    tune_threshold,
+)
 from specsearch.eval.bootstrap import bootstrap_mean, paired_bootstrap
 from specsearch.eval.compare import compare, device_of, holm
 from specsearch.eval.failures import CAUSES, READING_CAUSES, cause
@@ -396,10 +403,7 @@ def parser_tables(corpus: str, split: str, chunker: str, retriever: str) -> list
             return [i for i in ids if name in _groups(info[i])]
         return [i for i in ids if _vendor(info[i]).capitalize() == name]
 
-    # by size, then by name: a set's order changes between runs, so ties need a fixed order
-    vendors = sorted(
-        {_vendor(info[i]).capitalize() for i in ids}, key=lambda v: (-len(members(v)), v)
-    )
+    vendors = sorted({_vendor(info[i]).capitalize() for i in ids}, key=lambda v: -len(members(v)))
     out = [
         "Each cell: correct / wrong; the rest declined. Every parser is given the correct "
         "document; B is not.",
@@ -470,5 +474,127 @@ def parser_tables(corpus: str, split: str, chunker: str, retriever: str) -> list
     for s, v, f in sorted({k[:3] for k in misses}):
         out.append(
             f"| {s} | {v} | {f} | {misses[(s, v, f, 'wrong')]} | {misses[(s, v, f, 'abstain')]} |"
+        )
+    return out
+
+
+PLANNED_LLM_COMPARISONS: list[tuple[str, str, str, str]] = [
+    ("L1 LLM reader vs extractive reader", "C", "B", "all answerable"),
+    ("L2 same, Dell", "C", "B", "Dell"),
+    ("L3 same, Lenovo", "C", "B", "Lenovo"),
+    ("L4 same, other vendors", "C", "B", NOT_COVERED),
+    ("L5 cost of retrieval for the LLM reader", "C-oracle", "C", "all answerable"),
+    ("L6 vendor-independent parser vs LLM reader", "A-generic", "C", "all answerable"),
+]
+"""Fixed in docs/test-plan.md (addendum of 30 November 2026) before the LLM reader answered."""
+LLM_SYSTEMS = ["B", "C", "C-oracle", "A-generic"]
+
+
+def _cell(text: str) -> str:
+    """Answer text safe inside a Markdown table row."""
+    return " ".join(text.split()).replace("|", "\\|")
+
+
+def llm_tables(
+    corpus: str, split: str, chunker: str, retriever: str, model: str, tests: bool = True
+) -> list[str]:
+    """The LLM reader (C) beside the extractive reader (B) and a parser, on the same questions."""
+    if not (llm_run_dir(corpus, split, chunker, retriever, model) / "answers.jsonl").exists():
+        return [f"Not run on {split} questions yet (`specsearch llm-answers --split {split}`)."]
+    qset = load_questions(corpus)
+    info = {q.question_id: q for q in qset.questions + qset.out_of_corpus}
+
+    def load(sp: str) -> dict[str, dict[str, Answer]]:
+        out: dict[str, dict[str, Answer]] = collections.defaultdict(dict)
+        for d in (
+            RESULTS_DIR / f"answers-{corpus}-{sp}-{chunker}-{retriever}",
+            RESULTS_DIR / f"parsers-{corpus}-{sp}",
+            llm_run_dir(corpus, sp, chunker, retriever, model),
+        ):
+            if (d / "answers.jsonl").exists():
+                for a in load_answers(d):
+                    out[a.system][a.question_id] = a
+        return out
+
+    runs = load(split)
+    # B keeps the threshold tuned on development; the LLM reader and the parser have none
+    tau = {s: float("-inf") for s in LLM_SYSTEMS} | {
+        "B": tune_threshold(list(load("dev")["B"].values()))
+    }
+    ids = sorted(i for i, a in runs["C"].items() if a.answerable)
+    ooc = sorted(i for i, a in runs["C"].items() if not a.answerable)
+
+    def members(name: str) -> list[str]:
+        return [i for i in ids if name == "all answerable" or name in _groups(info[i])]
+
+    def results(s: str, sel: list[str]) -> list[str]:
+        return [outcome(runs[s][i], tau[s]) for i in sel]
+
+    cfg = json.loads(
+        (llm_run_dir(corpus, split, chunker, retriever, model) / "config.json").read_text()
+    )
+    out = [
+        f"C: `{cfg['model']}`, effort `{cfg['effort']}`, prompt sha256 "
+        f"`{cfg['prompt_sha256'][:12]}`; these answers cost ${cfg['usd_for_these_answers']:.2f} "
+        f"(all runs ${cfg['usd_all_runs']:.2f} of a ${cfg['cap_usd']:.0f} cap). Each cell: "
+        "correct / wrong; the rest declined. C-oracle and the parser are given the correct "
+        "document; B and C are not.",
+        "",
+        "| questions | n | " + " | ".join(LLM_SYSTEMS) + " |",
+        "|---|---:|" + "---:|" * len(LLM_SYSTEMS),
+    ]
+    for name in ["all answerable", COVERED, "Dell", "Lenovo", NOT_COVERED]:
+        sel = members(name)
+        if not sel:
+            continue
+        cells = []
+        for s in LLM_SYSTEMS:
+            got = results(s, sel)
+            cells.append(
+                f"{got.count('correct') / len(sel):.3f} / {got.count('wrong') / len(sel):.3f}"
+            )
+        out.append(f"| {name} | {len(sel)} | " + " | ".join(cells) + " |")
+    out += ["", "| system | net score, all answerable |", "|---|---:|"]
+    out += [f"| {s} | {net_score([runs[s][i] for i in ids], tau[s]):+.3f} |" for s in LLM_SYSTEMS]
+    if ooc:
+        answered = {s: results(s, ooc).count("wrong") / len(ooc) for s in ("B", "C")}
+        out += [
+            "",
+            f"Questions about devices not in the corpus ({len(ooc)}): any answer is wrong. "
+            f"B answers {answered['B']:.3f} of them, C {answered['C']:.3f}.",
+        ]
+
+    wrong = collections.Counter(
+        (_vendor(info[i]).capitalize(), runs["C"][i].text)
+        for i in ids
+        if results("C", [i]) == ["wrong"]
+    )
+    out += ["", "Most frequent wrong answers of C:", "", "| vendor | answer | times |"]
+    out += ["|---|---|---:|"] + [
+        f"| {v} | {_cell(t)} | {n} |" for (v, t), n in wrong.most_common(10)
+    ]
+
+    if not tests:
+        return out
+    res = [
+        paired_bootstrap(
+            [float(o == "correct") for o in results(left, members(name))],
+            [float(o == "correct") for o in results(right, members(name))],
+            [device_of(i) for i in members(name)],
+        )
+        for _, left, right, name in PLANNED_LLM_COMPARISONS
+    ]
+    adj = holm([r["p_value"] for r in res])
+    out += [
+        "",
+        "Planned comparisons (correct rate), Holm-adjusted across these six:",
+        "",
+        "| comparison | A | B | questions | n | difference [95% CI] | p (Holm) |",
+        "|---|---|---|---|---:|---|---:|",
+    ]
+    for (label, left, right, name), r, p in zip(PLANNED_LLM_COMPARISONS, res, adj, strict=True):
+        out.append(
+            f"| {label} | {left} | {right} | {name} | {len(members(name))} | "
+            f"{r['diff']:+.3f} [{r['ci_low']:+.3f}, {r['ci_high']:+.3f}] | {p:.4f} |"
         )
     return out

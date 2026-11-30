@@ -13,6 +13,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "ruff>=0.4", "mypy>=1.10"]
 embeddings = ["sentence-transformers>=3.0"]
+llm = ["anthropic>=2.0,<3"]
 
 [build-system]
 requires = ["setuptools>=68"]

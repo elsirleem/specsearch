@@ -113,6 +113,16 @@ Both were written from development documents only, in three rounds. The changes 
 round: a list that starts with an unrelated share but ends with one is label-first; header rows
 are paired by column only in position-sorted text; Google's "kWh/y". Then `specsearch parsers
 --split test` scored test once; it refuses to run again, and the run records a hash of both
-parser files. Consequence: the vendor-independent parser matched the per-vendor rules (see
-results.md). Its weak point is vendor knowledge that labels do not carry, such as which of two
+parser files. Consequence: the vendor-independent parser matched the per-vendor rules (see results.md). Its weak point is vendor knowledge that labels do not carry, such as which of two
 columns the dataset records.
+
+## ADR-14 An LLM reader
+Reading, not retrieval, limits retrieve-then-read: most of its misses had the evidence in front
+of the extractive reader. C replaces that reader with `claude-haiku-5-5` and keeps everything
+else: the same chunks, ranking and 4,000-character budget, so C minus B isolates the reader.
+One generic prompt; the model declines by replying `NOT_STATED`, so there is no threshold to
+tune. Replies are cached by model, settings, prompt and input, and a ledger enforces a $10 cap
+across runs before each call is made. The SDK is an optional extra (`.[llm]`), imported only
+when a call is made, so the tests and the rest of the pipeline do not need it. Chosen by the
+author: Haiku 5.5 as the cheapest test of whether an LLM reader closes the gap; a larger model
+is a later decision. Method and comparisons: test-plan.md, addendum of 30 November 2026.

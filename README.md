@@ -1,10 +1,33 @@
 # specsearch
 
 Where does retrieval over raw device documents match or beat a structured parser, and where does
-it fail? The deliverable is the measurement, not an application.
+it fail? specsearch builds a RAG (retrieval-augmented generation) pipeline over manufacturers'
+product carbon footprint PDFs and measures it against rule-based parsers on the same questions.
+The deliverable is the measurement, not an application.
 
 - Results, generated from saved runs: [docs/results.md](docs/results.md)
 - Test plan, fixed before the test set was scored: [docs/test-plan.md](docs/test-plan.md)
+
+## How it works
+
+The RAG system retrieves passages, then reads an answer from them:
+
+1. **Parse.** PyMuPDF extracts each page's text, its text sorted by position, and its tables.
+2. **Chunk.** Page text is cut into 800-character windows with 150 characters of overlap, and
+   every table row becomes a chunk of its own, each cell prefixed by its column header:
+   `Element: Product Weight | Unit: kg | Input: 1.546`. The document's title is prefixed to
+   every chunk, so a row on page 2 still names the device. Four other chunking strategies were
+   compared ([results](docs/results.md)).
+3. **Retrieve.** Hybrid search: BM25 with a tokenizer that keeps numbers, and dense embeddings
+   (`BAAI/bge-small-en-v1.5`), merged by reciprocal rank fusion and reranked by a cross-encoder
+   (`cross-encoder/ms-marco-MiniLM-L-6-v2`).
+4. **Read.** An extractive question-answering model (`deepset/roberta-base-squad2`) takes the
+   top-ranked chunks up to 4,000 characters and returns one answer span, or declines below a
+   confidence threshold. An LLM reader (Claude Haiku 5.5, `specsearch llm-answers`) reads the
+   same chunks; it is built but has not been run yet.
+
+The parsers read the same PDFs with label-and-value rules and answer by lookup. Both are scored
+against an answer key that neither system sees.
 
 ## Findings
 
@@ -78,6 +101,15 @@ python -m specsearch.cli questions --corpus boavizta   # parse and build the que
 python -m specsearch.cli run       --split dev --chunkers fixed --retrievers minilm
 python -m specsearch.cli answers   row_header+title rrf-bge+rerank --split dev
 python -m specsearch.cli report
+```
+
+The LLM reader needs the optional extra and an Anthropic API key, and it costs money (capped at
+$10 across runs in `specsearch/eval/llm_reader.py`):
+
+```bash
+pip install -e ".[llm]"
+cp .env.example .env    # then put your key after ANTHROPIC_API_KEY= ; git ignores .env
+python -m specsearch.cli llm-answers --split dev
 ```
 
 Link rot means a fresh download will not reproduce the exact corpus. The manifest records what

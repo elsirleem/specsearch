@@ -98,3 +98,37 @@ where the text leaves doubt, the rendered page. That pass is not independent of 
 results.md reports it as a first pass. The author confirms a row by checking it against the
 document and setting `reviewed` to `yes`, changing the verdict if needed; confirmed rows are
 counted separately.
+
+## Addendum, 30 November 2026: an LLM reader
+
+Written before the LLM reader has answered any question, on development or test. It changes no
+existing system, score or question. The decision to add it was made after the first test scores
+were seen: of 944 test questions retrieve-then-read did not answer correctly, 834 had the
+evidence in the text its reader was shown.
+
+- **Systems.** C: the same retrieval as B (`row_header+title` chunks, `rrf-bge+rerank`, chunks
+  up to 4,000 characters), read by `claude-haiku-5-5` instead of the extractive model.
+  C-oracle: the same reader given every chunk of the correct document, as B-oracle is. One
+  prompt for every vendor and field, with no vendor rules and no examples taken from the
+  documents. The reader sees the question and the chunks, never the answer key.
+- **Declining.** The reader declines by replying `NOT_STATED`. A refusal, or a reply cut off by
+  the token limit, also counts as declined. There is no confidence threshold.
+- **Development.** The prompt, effort level and token limit are tuned on development questions
+  only. The test run refuses to start unless a development run with the same model, prompt and
+  settings exists, and refuses to run a second time.
+- **Planned comparisons.** Correct rate; paired bootstrap resampled by device, 10,000
+  resamples; Holm-adjusted across these six:
+  1. C minus B, all answerable questions;
+  2. C minus B, Dell;
+  3. C minus B, Lenovo;
+  4. C minus B, the other vendors;
+  5. C-oracle minus C, all answerable: what retrieval still costs this reader;
+  6. A-generic minus C, all answerable: whether the vendor-independent parser still beats
+     retrieval.
+
+  Wrong and declined rates and the net score are reported without tests.
+- **Spending.** A hard cap of $10 across all runs, kept in a ledger. A call whose worst-case
+  cost could take the total past the cap is not made. Every reply is cached, so the report and
+  reruns cost nothing.
+- **Reported.** In results.md, from the saved run, with the model, prompt hash, settings and
+  cost the run records.

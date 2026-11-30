@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import collections
+import json
+import os
 from pathlib import Path
 
 import typer
 
 from specsearch.demo import hit_at_10
-from specsearch.eval.answer_run import run_answers, run_parsers
+from specsearch.envfile import load_env
+from specsearch.eval.answer_run import llm_run_dir, run_answers, run_llm_answers, run_parsers
 from specsearch.eval.harness import PRIMARY, RESULTS_DIR, in_split, load_questions
 from specsearch.eval.harness import rescore as rescore_run
 from specsearch.eval.harness import run as run_config
@@ -21,6 +24,8 @@ from specsearch.eval.keycheck import (
     sheet_rows,
     write_sheet,
 )
+from specsearch.eval.llm_reader import MODEL as LLM_MODEL
+from specsearch.eval.llm_reader import LLMReader, SpendCapReached
 from specsearch.eval.questions import build as build_questions
 from specsearch.eval.report import (
     Comparison,
@@ -32,6 +37,7 @@ from specsearch.eval.report import (
     field_table,
     funnel_table,
     grid_table,
+    llm_tables,
     parser_tables,
     provenance_table,
     vendor_table,
@@ -111,6 +117,44 @@ def parsers(split: str = "dev", corpus: str = "boavizta") -> None:
     if split == "test" and (RESULTS_DIR / f"parsers-{corpus}-test").exists():
         raise typer.BadParameter("test questions are scored once; that run already exists")
     typer.echo(str(run_parsers(corpus, split)))
+
+
+CHOSEN = ("row_header+title", "rrf-bge+rerank")
+"""The retrieval setup chosen on development questions; the LLM reader is shown what it finds."""
+
+
+@app.command("llm-answers")
+def llm_answers(split: str = "dev", corpus: str = "boavizta", model: str = LLM_MODEL) -> None:
+    """Answer every question with an LLM reader (C, C-oracle). Costs money; capped in llm_reader."""
+    chunker, retriever = CHOSEN
+    reader = LLMReader(model)
+    load_env()
+    if not (
+        os.environ.get("ANTHROPIC_API_KEY")
+        or os.environ.get("ANTHROPIC_AUTH_TOKEN")
+        or (Path.home() / ".config" / "anthropic").exists()
+    ):
+        raise typer.BadParameter(
+            "no Anthropic credentials: put ANTHROPIC_API_KEY in .env (see .env.example)"
+        )
+    if split == "test":
+        if llm_run_dir(corpus, "test", chunker, retriever, model).exists():
+            raise typer.BadParameter("test questions are scored once; that run already exists")
+        dev = llm_run_dir(corpus, "dev", chunker, retriever, model) / "config.json"
+        settled = json.loads(dev.read_text()) if dev.exists() else {}
+        if {k: settled.get(k) for k in reader.settings} != reader.settings:
+            raise typer.BadParameter(
+                "run development questions first with this model, prompt and settings: "
+                "test uses what was settled on development"
+            )
+    typer.echo(f"spent so far ${reader.ledger.spent:.2f} of a ${reader.ledger.cap:.2f} cap")
+    try:
+        run_dir = run_llm_answers(corpus, split, chunker, retriever, reader)
+    except SpendCapReached as e:
+        typer.echo(f"stopped: {e}. Replies so far are cached; no run was written.", err=True)
+        raise typer.Exit(1) from e
+    typer.echo(f"{run_dir}: {reader.calls} API calls; ${reader.ledger.spent:.2f} spent in all")
+    typer.echo("\n".join(llm_tables(corpus, split, chunker, retriever, model, tests=False)))
 
 
 @app.command("check-sample")
@@ -194,6 +238,10 @@ def report(corpus: str = "boavizta") -> None:
             (
                 "Test set: parsers for every vendor (added later, see test-plan.md addendum)",
                 parser_tables(corpus, "test", row, best),
+            ),
+            (
+                "Test set: LLM reader (added later, see test-plan.md addendum of 30 November)",
+                llm_tables(corpus, "test", row, best, LLM_MODEL),
             ),
         ],
     )
