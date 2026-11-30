@@ -1,0 +1,21 @@
+# never in an image: documents that cannot be redistributed, private data, secrets
+data/raw/
+data/parsed/
+data/private/
+data/check-docs/
+.env
+# local only
+CLAUDE.md
+.claude/
+docs/design.md
+docs/decisions.md
+# rebuilt or large
+.git/
+.venv/
+.cache/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+**/__pycache__/
+*.egg-info/
+results/*/predictions.jsonl

@@ -1,4 +1,4 @@
-.PHONY: demo test lint typecheck check
+.PHONY: demo test lint typecheck check docker-check
 
 demo:
 	python -m specsearch.cli demo
@@ -14,3 +14,8 @@ typecheck:
 	mypy
 
 check: lint typecheck test demo
+
+# the same check inside the Docker image
+docker-check:
+	docker build -t specsearch .
+	docker run --rm specsearch
