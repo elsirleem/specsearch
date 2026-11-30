@@ -6,8 +6,8 @@ product carbon footprint PDFs and measures it against rule-based parsers on the 
 The deliverable is the measurement, not an application.
 
 ```
-PDFs → parse → chunk → retrieve (BM25 + BGE, fused, reranked) → read (extractive or LLM) ┐
-PDFs → parse → rule-based parser → lookup ───────────────────────────────────────────────┴→ scored against the same answer key
+PDFs → parse → chunk → retrieve (BM25 + BGE, fused, reranked) → read (extractive, LLM, agent) ┐
+PDFs → parse → rule-based parser → lookup ────────────────────────────────────────────────────┴→ scored against the same answer key
 ```
 
 - Results, generated from saved runs: [docs/results.md](docs/results.md)
@@ -23,13 +23,15 @@ last row, are given the correct document; retrieve-then-read has to find it.
 |---|---:|---:|
 | Parser with per-vendor rules (6 vendors, 40 patterns) | 98.9% | 0.0% |
 | Parser with no vendor detection (19 patterns) | 98.7% | 0.7% |
+| Retrieve-then-read, LLM reader escalating to an agent when it declines | 96.6% | 1.6% |
 | Retrieve-then-read, LLM reader (Claude Haiku 5.5) | 92.0% | 1.4% |
 | Retrieve-then-read, extractive reader | 61.3% | 19.8% |
 | LLM reader given the correct document | 98.2% | 1.6% |
 
 Retrieval finds the evidence for 95.4% of questions. A small extractive reader cannot read it;
-an LLM reader can, and then retrieval is again the larger cost. A parser still wins on these
-documents. The [findings](#findings) explain each step.
+an LLM reader can, and then retrieval is again the larger cost. An agent that searches again
+where the LLM reader declines closes most of that gap. A parser still wins on these documents,
+by 2.1 points. The [findings](#findings) explain each step.
 
 ## Quickstart
 
@@ -60,6 +62,9 @@ The RAG system retrieves passages, then reads an answer from them:
    top-ranked chunks up to 4,000 characters and returns one answer span, or declines below a
    confidence threshold. An LLM reader (Claude Haiku 5.5, `specsearch llm-answers`) reads the
    same chunks and returns the value as structured output, or `NOT_STATED`.
+5. **Escalate.** Where the LLM reader replies `NOT_STATED`, an agent (`specsearch
+   agent-answers`) starts again from the same chunks with two tools, `search` (a new query of
+   its own) and `read_page`, in a loop of at most 6 calls written by hand.
 
 The parsers read the same PDFs with label-and-value rules and answer by lookup. Both are scored
 against an answer key that neither system sees.
@@ -94,20 +99,33 @@ reader retrieval is again the larger cost: of the 194 questions it does not answ
 outside the corpus, against 2.7% for the extractive reader. The test answers cost $1.64 for
 5,511 calls; $4.21 with the three development runs.
 
+**An agent that searches again closes most of what is left.** Where the LLM reader declines,
+an agent starts again from the same chunks with two tools: a search with a query it writes, and
+a page read. Together they answer 96.6% of test questions correctly and 1.6% wrongly, +4.5
+points over the LLM reader alone [3.4, 5.6]: +7.9 on Lenovo [5.4, 10.6] and +13.3 on the other
+vendors [8.6, 18.6]. Of the 159 questions the LLM reader declined, the agent answered 110
+correctly and 4 wrongly; it used a tool on 608 of the 785 questions it was given, and none hit
+the call limit. Given the correct document, the LLM reader is now only 1.6 points ahead
+[0.9, 2.4]. The agent answers 2.0% of the questions about devices outside the corpus. The test
+answers cost $1.28, the LLM reader's calls included. Offering the tools on every question was
+tried first, on development questions, and rejected: with tools on offer the model skipped the
+rule to give Lenovo's mean far more often ([test plan](docs/test-plan.md)).
+
 **A parser still does better, and on these documents it needs no per-vendor rules.** The
 vendor-independent parser beats retrieve-then-read with the LLM reader by 6.6 points
-[5.2, 8.1]. Given the correct document as well, the LLM reader is 0.5 points behind it; that
-difference was not tested. The two parsers are not significantly different (+0.2 points,
+[5.2, 8.1], and with the agent by 2.1 points [1.5, 2.9]. Given the correct document as well,
+the LLM reader is 0.5 points behind it; that difference was not tested. The two parsers are not significantly different (+0.2 points,
 p = 0.69). The vendor-independent one goes wrong where vendor knowledge matters: 13 of its 16
 wrong answers are the same Google figure the LLM reader gets wrong. All p-values are
-Holm-adjusted; every comparison with the LLM reader above has p = 0.0012, the smallest that
-10,000 resamples across six tests can show.
+Holm-adjusted; every comparison with the LLM reader or the agent above has the smallest p-value
+10,000 resamples can show (0.0012 across the six planned for the LLM reader, 0.0010 across the
+five for the agent).
 
 **Where retrieval comes close.** On Dell's single-template reports retrieve-then-read is right
 96.2% of the time with the extractive reader (a gap of 3.8 points [2.5, 5.3] to the parser's
-100%) and 97.9% with the LLM reader. With the extractive reader it falls apart on Lenovo (9.0%)
-and the other vendors (13.3%), where it is wrong more often than right; the LLM reader reaches
-87.3% and 70.2% there.
+100%), 97.9% with the LLM reader and 99.3% with the agent. With the extractive reader it falls
+apart on Lenovo (9.0%) and the other vendors (13.3%), where it is wrong more often than right;
+the LLM reader reaches 87.3% and 70.2% there, and the agent 95.2% and 83.6%.
 
 ### What these results do not show
 
@@ -126,6 +144,10 @@ and the other vendors (13.3%), where it is wrong more often than right; the LLM 
   percentile, which both parsers already apply, and structured output so that no explanation
   sits beside the value. The changes and the reasons are in the
   [test plan](docs/test-plan.md) addendum. One model at one effort level was tried.
+- **The agent was added after the LLM reader's test scores were seen,** and changed twice on
+  development questions: a sentence removed from its prompt, then the switch to escalation,
+  once a small test showed that tools on every question made the model skip the mean rule. The
+  [test plan](docs/test-plan.md) addendum records both, before the test run.
 
 ## Design decisions (the short why)
 
@@ -142,6 +164,8 @@ The full record, with context and consequences, is in [architecture.md](docs/arc
 | Declining is scored (+1 right, −1 wrong, 0 declined) | A wrong figure is worse than no figure |
 | Paired bootstrap resampled by device, Holm-adjusted | Questions cluster by device, and there are many planned comparisons |
 | The LLM reader reads the same chunks as the extractive one | The difference between them is the reader and nothing else |
+| The agent runs only where the LLM reader declines | With tools offered on every question, the model got careless on questions it could already answer |
+| The agent loop is written by hand and stops at 6 calls | Small, bounded and testable with a scripted client; every call passes the spend check |
 | LLM replies cached, with a hard spend cap checked before each call | Reruns and the report cost nothing, and spending cannot run away |
 | `docs/results.md` is generated, never edited | No number in it is typed by hand |
 
@@ -227,8 +251,8 @@ scores, metrics and answers are.
 
 Not done, and what each would answer:
 
-- **Better retrieval outside Dell.** Given the correct document the LLM reader is right 98.2% of
-  the time, against 92.0% with retrieval, so most of the remaining gap is retrieval.
+- **What the agent still misses.** Given the correct document the LLM reader is right 98.2% of
+  the time, against 96.6% with the agent; outside Dell and Lenovo, 88.4% against 83.6%.
 - **A larger model, or more reasoning effort.** Only Claude Haiku 5.5 at low effort was tried.
 - **An independent check of the answer key,** by someone who did not build the grader.
 - **Questions not built from labels.** The 961 values with no label nearby were dropped, which

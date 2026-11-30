@@ -1,0 +1,20 @@
+{
+  "corpus": "boavizta",
+  "split": "test",
+  "chunker": "row_header+title",
+  "retriever": "rrf-bge+rerank",
+  "budget_chars": 4000,
+  "model": "claude-haiku-5-5",
+  "effort": "low",
+  "max_tokens": 2048,
+  "prompt_sha256": "d553159c4c1bebe7d734b5dfaa988c6dbbbb2e1831d08a40a9630ee54c7ee95f",
+  "answer_schema_sha256": "21f544defb4c21a3b1235f43bea0efb08abacd178eb4f55d54aa80a49acf1537",
+  "tools_sha256": "219b81f9868979aef272adf522cdbd945793ee1b210bf6ec4081cb5fe104080e",
+  "max_calls": 6,
+  "page_chars": 8000,
+  "escalates_after": "C, prompt sha256 5e7e4a0106c1dd64f8b371dc030041bab53662f05d06cb9707810c8d770132ea",
+  "usd_for_these_answers": 1.2815,
+  "api_calls_this_run": 1454,
+  "usd_all_runs": 6.543,
+  "cap_usd": 25.0
+}

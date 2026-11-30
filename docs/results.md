@@ -322,4 +322,60 @@ Planned comparisons (correct rate), Holm-adjusted across these six:
 
 ## Test set: agentic reader (added later, see test-plan.md addendum on an agentic reader)
 
-Not run on test questions yet (`specsearch agent-answers --split test`).
+D: `claude-haiku-5-5`, effort `low`, prompt sha256 `d553159c4c1b`, tools sha256 `219b81f98689`, at most 6 calls a question; these answers cost $1.28 (all LLM runs $6.54 of a $25 cap). Each cell: correct / wrong; the rest declined. D is C's answer, or, where C declines, an agent that may search and read pages; C-oracle and the parser are given the correct document.
+
+| questions | n | C | D | C-oracle | A-generic |
+|---|---:|---:|---:|---:|---:|
+| all answerable | 2438 | 0.920 / 0.014 | 0.966 / 0.016 | 0.982 / 0.016 | 0.987 / 0.007 |
+| Dell + Lenovo (rules in first parser) | 2213 | 0.943 / 0.009 | 0.979 / 0.010 | 0.991 / 0.009 | 1.000 / 0.000 |
+| Dell | 1450 | 0.979 / 0.000 | 0.993 / 0.000 | 0.999 / 0.001 | 1.000 / 0.000 |
+| Lenovo | 763 | 0.873 / 0.026 | 0.952 / 0.029 | 0.976 / 0.024 | 1.000 / 0.000 |
+| other vendors (no rules in first parser) | 225 | 0.702 / 0.067 | 0.836 / 0.076 | 0.884 / 0.093 | 0.858 / 0.071 |
+
+| system | net score, all answerable |
+|---|---:|
+| C | +0.906 |
+| D | +0.950 |
+| C-oracle | +0.965 |
+| A-generic | +0.980 |
+
+Questions about devices not in the corpus (635): any answer is wrong. C answers 0.014 of them, D 0.020.
+
+How D worked, over all 3073 questions: C declined 785 (25.5%), which went to the agent. It used a tool on 608, with 625 searches and 61 page reads, and 0 reached the limit of 6 calls. Mean API calls a question, C's included: 1.47.
+
+| API calls | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---:|---:|---:|---:|---:|---:|
+| questions | 2288 | 177 | 558 | 40 | 9 | 1 |
+
+Answerable questions by what C did (rows) and what D did (columns):
+
+| C \ D | correct | wrong | declined |
+|---|---:|---:|---:|
+| correct | 2244 | 0 | 0 |
+| wrong | 0 | 35 | 0 |
+| declined | 110 | 4 | 45 |
+
+Wrong answers of the agentic reader, by vendor and field, beside the LLM reader's:
+
+| vendor | field | D | C | example answer | answer key |
+|---|---|---:|---:|---|---|
+| Google | yearly_tec | 13 | 13 | 6 kWh (D) | 7 kWh |
+| Lenovo | gwp_total | 12 | 12 | 79.48 kg CO2e (D) | 125.45 kg CO2e |
+| Lenovo | weight | 3 | 3 | 1.418 kg (D) | 1.12 kg |
+| Lenovo | report_date | 3 | 2 | 2019-10-31 (D) | February 2019 |
+| Lenovo | use_location | 3 | 2 | US (D) | EU |
+| Asus | gwp_manufacturing_ratio | 1 | 1 | 48.9% (D) | 0.416 fraction |
+| Fairphone | lifetime | 1 | 1 | 3 years (D) | 5 years |
+| Lenovo | screen_size | 1 | 1 | 21.5 inches (D) | 23.8 inch |
+| Fairphone | gwp_manufacturing_ratio | 1 | 0 | 75% (D) | 0.737 fraction |
+| Google | gwp_use_ratio | 1 | 0 | 4% (D) | 0.13 fraction |
+
+Planned comparisons (correct rate), Holm-adjusted across these five:
+
+| comparison | A | B | questions | n | difference [95% CI] | p (Holm) |
+|---|---|---|---|---:|---|---:|
+| D1 agentic reader vs LLM reader | D | C | all answerable | 2438 | +0.045 [+0.034, +0.056] | 0.0010 |
+| D2 same, Lenovo | D | C | Lenovo | 763 | +0.079 [+0.054, +0.106] | 0.0010 |
+| D3 same, other vendors | D | C | other vendors (no rules in first parser) | 225 | +0.133 [+0.086, +0.186] | 0.0010 |
+| D4 cost of retrieval for the agentic reader | C-oracle | D | all answerable | 2438 | +0.016 [+0.009, +0.024] | 0.0010 |
+| D5 vendor-independent parser vs agentic reader | A-generic | D | all answerable | 2438 | +0.021 [+0.015, +0.029] | 0.0010 |

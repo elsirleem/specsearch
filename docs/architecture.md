@@ -145,4 +145,6 @@ calls. Giving the model tools on every question was tried first, on development 
 rejected: with tools on offer it skipped C's mean rule on half the Lenovo totals (test-plan.md,
 addendum on an agentic reader). No agent framework: the loop is about 60 lines, every call goes
 through C's ledger and cache, and the tests drive it with a scripted client. The spend cap was
-raised to $25 by the author.
+raised to $25 by the author. Consequence: on test D is right 96.6% against C's 92.0%, and
+C-oracle is 1.6 points ahead of it; the vendor-independent parser still beats it by 2.1 points
+(results.md).
