@@ -214,8 +214,8 @@ Each cell: correct / wrong; the rest declined. Every parser is given the correct
 | Lenovo | 763 | 0.982 / 0.000 | 0.982 / 0.000 | 1.000 / 0.000 | 0.090 / 0.533 |
 | Google | 147 | 0.000 / 0.000 | 1.000 / 0.000 | 0.837 / 0.088 | 0.163 / 0.306 |
 | Apple | 59 | 0.000 / 0.000 | 0.966 / 0.000 | 0.932 / 0.000 | 0.085 / 0.119 |
-| Asus | 7 | 0.000 / 0.000 | 0.000 / 0.000 | 0.714 / 0.143 | 0.000 / 0.000 |
 | Microsoft | 7 | 0.000 / 0.000 | 1.000 / 0.000 | 1.000 / 0.000 | 0.143 / 0.000 |
+| Asus | 7 | 0.000 / 0.000 | 0.000 / 0.000 | 0.714 / 0.143 | 0.000 / 0.000 |
 | Seagate | 3 | 0.000 / 0.000 | 0.000 / 0.000 | 0.667 / 0.333 | 0.000 / 0.333 |
 | Fairphone | 2 | 0.000 / 0.000 | 0.000 / 0.000 | 0.500 / 0.500 | 0.000 / 0.500 |
 
@@ -319,3 +319,7 @@ Planned comparisons (correct rate), Holm-adjusted across these six:
 | L4 same, other vendors | C | B | other vendors (no rules in first parser) | 225 | +0.569 [+0.507, +0.630] | 0.0012 |
 | L5 cost of retrieval for the LLM reader | C-oracle | C | all answerable | 2438 | +0.061 [+0.047, +0.076] | 0.0012 |
 | L6 vendor-independent parser vs LLM reader | A-generic | C | all answerable | 2438 | +0.066 [+0.052, +0.081] | 0.0012 |
+
+## Test set: agentic reader (added later, see test-plan.md addendum on an agentic reader)
+
+Not run on test questions yet (`specsearch agent-answers --split test`).

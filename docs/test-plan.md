@@ -157,3 +157,40 @@ evidence in the text its reader was shown.
   reruns cost nothing.
 - **Reported.** In results.md, from the saved run, with the model, prompt hash, settings and
   cost the run records.
+
+## Addendum, 30 November 2026 (later): an agentic reader
+
+Written before the agentic reader has answered any question, on development or test. It changes
+no existing system, score or question. The decision to add it was made after the LLM reader's
+test scores were seen: of 194 test questions C did not answer correctly, 106 lacked the
+evidence in the text it was shown, and C-oracle, given the correct document, was right on 98.2%
+against C's 92.0%.
+
+- **System.** D: C's reader with two tools. It starts from exactly what C is shown (the same
+  chunks, labelled with their document and page), so D minus C is the value of letting the
+  model look further. `search(query)` runs the same retrieval as C (`row_header+title` chunks,
+  `rrf-bge+rerank`, up to 4,000 characters) for a query the model writes; `read_page(doc,
+  page)` returns one page's chunks, up to 8,000 characters. The loop is written by hand and
+  bounded: at most 6 API calls per question. One prompt for every vendor and field: C's rules
+  (only the reports, only the named device, the mean rule, the `answer` field, `NOT_STATED`)
+  and a sentence on the tools. The tools see the model's queries, never the answer key.
+- **Declining.** As for C: `NOT_STATED`, a refusal, a reply cut off by the token limit, or a
+  reply that is not the answer object. A question still asking for a tool after 6 calls also
+  counts as declined.
+- **Development.** The prompt, tools, call limit and page length are tuned on development
+  questions only. The test run refuses to start unless a development run with the same model,
+  prompt, tools and settings exists, and refuses to run a second time.
+- **Planned comparisons.** Correct rate; paired bootstrap resampled by device, 10,000
+  resamples; Holm-adjusted across these five:
+  1. D minus C, all answerable questions: whether searching helps;
+  2. D minus C, Lenovo;
+  3. D minus C, the other vendors;
+  4. C-oracle minus D, all answerable: what retrieval still costs;
+  5. A-generic minus D, all answerable: whether the vendor-independent parser still beats it.
+
+  Wrong and declined rates, the net score, answers to questions about devices outside the
+  corpus, how often the tools were used and the calls per question are reported without tests.
+- **Spending.** The author raised the cap from $10 to $25 across all LLM runs, C's included.
+  The ledger, the check before each call and the reply cache are C's.
+- **Reported.** In results.md, from the saved run, with the model, prompt and tool hashes,
+  settings and cost the run records.

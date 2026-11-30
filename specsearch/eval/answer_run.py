@@ -2,7 +2,8 @@
 
 B-oracle reads only the correct document, so B-oracle minus B is the cost of retrieval, and
 A minus B-oracle is the cost of reading without vendor rules. C and C-oracle are the same with
-an LLM reader (docs/test-plan.md, addendum of 30 November 2026).
+an LLM reader, and D is C with tools to search and read pages (docs/test-plan.md, addenda of
+30 November 2026).
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ from pathlib import Path
 import numpy as np
 from pydantic import BaseModel
 
+from specsearch.eval.agent_reader import AgentReader, Library
 from specsearch.eval.answers import is_correct
 from specsearch.eval.harness import (
     BUDGET,
@@ -285,6 +287,72 @@ def run_llm_answers(
     with (run_dir / "answers.jsonl").open("w") as f:
         for a in answers:
             f.write(a.model_dump_json() + "\n")
+    return run_dir
+
+
+def agent_run_dir(corpus: str, split: str, chunker: str, retriever: str, model: str) -> Path:
+    return RESULTS_DIR / f"agent-{model}-{corpus}-{split}-{chunker}-{retriever}"
+
+
+def run_agent_answers(
+    corpus: str, split: str, chunker: str, retriever: str, reader: AgentReader
+) -> Path:
+    """D starts from what C is shown, and its tools search the same index C's chunks came from."""
+    qset = _load(corpus)
+    qs = in_split(qset.questions, split)
+    ooc = in_split(qset.out_of_corpus, split)
+    chunks = make_chunks(qset.doc_ids, chunker)
+    by_id = {c.chunk_id: c for c in chunks}
+    r = build_retriever(retriever)
+    r.index(chunks)
+    items = _retrieved(r, by_id, qs, ooc)
+
+    def search(query: str) -> list[Chunk]:
+        return _within_budget([by_id[s.chunk_id] for s in r.query(query, TOP_K)])
+
+    episodes = reader.read(
+        [(q.text, cs) for q, cs, _ in items], Library(search, chunks), f"{chunker}/{retriever}"
+    )
+    answers = []
+    for (q, _, answerable), e in zip(items, episodes, strict=True):
+        text = answer_text(e)
+        answers.append(
+            Answer(
+                question_id=q.question_id,
+                system="D",
+                answerable=answerable,
+                text=text,
+                margin=float("inf") if text else float("-inf"),
+                correct=_grade(q, text, answerable),
+            )
+        )
+
+    run_dir = agent_run_dir(corpus, split, chunker, retriever, reader.name)
+    run_dir.mkdir(parents=True, exist_ok=True)
+    (run_dir / "config.json").write_text(
+        json.dumps(
+            {
+                "corpus": corpus,
+                "split": split,
+                "chunker": chunker,
+                "retriever": retriever,
+                "budget_chars": BUDGET,
+                **reader.settings,
+                "usd_for_these_answers": round(reader.answers_usd, 4),
+                "api_calls_this_run": reader.calls,
+                "usd_all_runs": round(reader.ledger.spent, 4),
+                "cap_usd": reader.ledger.cap,
+            },
+            indent=2,
+        )
+    )
+    with (run_dir / "answers.jsonl").open("w") as f:
+        for a in answers:
+            f.write(a.model_dump_json() + "\n")
+    with (run_dir / "steps.jsonl").open("w") as f:
+        for (q, _, _), e in zip(items, episodes, strict=True):
+            row = {"question_id": q.question_id, "calls": e.calls, "stop": e.stop_reason}
+            f.write(json.dumps({**row, "tools": e.tools, "usd": round(e.usd, 6)}) + "\n")
     return run_dir
 
 

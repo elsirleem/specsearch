@@ -13,8 +13,9 @@ import importlib
 import json
 import math
 import threading
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -27,8 +28,9 @@ EFFORT = "low"
 MAX_TOKENS = 2048
 """Thinking counts towards it, so it is well above the few tokens an answer needs."""
 WORKERS = 8
-CAP_USD = 10.0
-"""Hard cap on what all runs together may spend. Raising it is a decision for the author."""
+CAP_USD = 25.0
+"""Hard cap on what all LLM runs together may spend. Raising it is a decision for the author:
+$10 for the LLM reader, raised to $25 for the agentic reader (test-plan.md addenda)."""
 NOT_STATED = "NOT_STATED"
 LEDGER = CACHE_DIR / "llm_reader" / "spend.json"
 
@@ -104,6 +106,10 @@ def user_message(question: str, chunks: Sequence[str]) -> str:
     return f"Excerpts:\n\n{excerpts}\n\nQuestion: {question}"
 
 
+NO_CONTEXT = Reply(text="", stop_reason="no_context", input_tokens=0, output_tokens=0, usd=0.0)
+"""For a question with nothing to read: no call is made, and it counts as declined."""
+
+
 class SpendCapReached(RuntimeError):
     pass
 
@@ -136,25 +142,28 @@ class Ledger:
             tmp.replace(self.path)
 
 
-class LLMReader:
+class CachedModel:
+    """What the LLM readers share: a client made on first use, the ledger, and a reply cache.
+
+    The cache file is named by a hash of `settings`, so a change of model, prompt or settings
+    starts a new file and never reuses a reply made under other settings.
+    """
+
+    row: type[Reply] = Reply
+
     def __init__(
         self,
-        model: str = MODEL,
-        client: Any = None,
-        ledger: Ledger | None = None,
-        cache_dir: Path = CACHE_DIR / "llm_reader",
-        workers: int = WORKERS,
+        model: str,
+        settings: dict[str, Any],
+        client: Any,
+        ledger: Ledger | None,
+        cache_dir: Path,
+        workers: int,
     ) -> None:
         if model not in PRICES:
             raise ValueError(f"no prices for {model}; add them to PRICES before using it")
         self.name = model
-        self.settings = {
-            "model": model,
-            "effort": EFFORT,
-            "max_tokens": MAX_TOKENS,
-            "prompt_sha256": PROMPT_SHA256,
-            "answer_schema_sha256": SCHEMA_SHA256,
-        }
+        self.settings = settings
         self.ledger = ledger or Ledger(LEDGER, CAP_USD)
         self.calls = 0
         """API calls this reader made; cached replies are not calls."""
@@ -168,7 +177,7 @@ class LLMReader:
         if self._path.exists():
             for line in self._path.read_text().splitlines():
                 row = json.loads(line)
-                self._cache[row.pop("k")] = Reply(**row)
+                self._cache[row.pop("k")] = self.row(**row)
 
     def _api(self) -> Any:
         if self._client is None:
@@ -177,21 +186,11 @@ class LLMReader:
             self._client = anthropic.Anthropic(max_retries=5)
         return self._client
 
-    def _ask(self, key: str, user: str) -> Reply:
-        held = worst_case_usd(self.name, user)
+    def _call(self, held: float, **request: Any) -> tuple[Any, float]:
+        """One API call, made only if `held` (its worst-case cost) fits under the cap."""
         self.ledger.hold(held)
         try:
-            r = self._api().messages.create(
-                model=self.name,
-                max_tokens=MAX_TOKENS,
-                system=SYSTEM,
-                thinking={"type": "adaptive"},
-                output_config={
-                    "effort": EFFORT,
-                    "format": {"type": "json_schema", "schema": ANSWER_SCHEMA},
-                },
-                messages=[{"role": "user", "content": user}],
-            )
+            r = self._api().messages.create(**request)
         except BaseException:
             self.ledger.settle(held, 0.0)
             raise
@@ -204,20 +203,75 @@ class LLMReader:
             u.cache_read_input_tokens or 0,
         )
         self.ledger.settle(held, usd)
-        reply = Reply(
-            text="".join(b.text for b in r.content if b.type == "text"),
-            stop_reason=r.stop_reason or "",
-            input_tokens=u.input_tokens,
-            output_tokens=u.output_tokens,
-            usd=usd,
-        )
+        with self._lock:
+            self.calls += 1
+        return r, usd
+
+    def _store(self, key: str, reply: Reply) -> None:
         with self._lock:
             self._cache[key] = reply
             self._path.parent.mkdir(parents=True, exist_ok=True)
             with self._path.open("a") as f:
                 f.write(json.dumps({"k": key, **reply.model_dump()}) + "\n")
-            self.calls += 1
-        return reply
+
+    def _run_all(self, todo: Sequence[tuple[str, Callable[[], Reply]]]) -> None:
+        """Make and cache the replies for `todo`, in parallel; the first failure stops the rest."""
+        if not todo:
+            return
+
+        def one(key: str, make: Callable[[], Reply]) -> None:
+            self._store(key, make())
+
+        with ThreadPoolExecutor(self._workers) as pool:
+            futures = [pool.submit(one, k, make) for k, make in todo]
+            try:
+                for f in futures:
+                    f.result()
+            except BaseException:
+                pool.shutdown(cancel_futures=True)
+                raise
+
+
+class LLMReader(CachedModel):
+    """C: reads the chunks it is given and answers, in one call."""
+
+    def __init__(
+        self,
+        model: str = MODEL,
+        client: Any = None,
+        ledger: Ledger | None = None,
+        cache_dir: Path = CACHE_DIR / "llm_reader",
+        workers: int = WORKERS,
+    ) -> None:
+        settings = {
+            "model": model,
+            "effort": EFFORT,
+            "max_tokens": MAX_TOKENS,
+            "prompt_sha256": PROMPT_SHA256,
+            "answer_schema_sha256": SCHEMA_SHA256,
+        }
+        super().__init__(model, settings, client, ledger, cache_dir, workers)
+
+    def _ask(self, user: str) -> Reply:
+        r, usd = self._call(
+            worst_case_usd(self.name, user),
+            model=self.name,
+            max_tokens=MAX_TOKENS,
+            system=SYSTEM,
+            thinking={"type": "adaptive"},
+            output_config={
+                "effort": EFFORT,
+                "format": {"type": "json_schema", "schema": ANSWER_SCHEMA},
+            },
+            messages=[{"role": "user", "content": user}],
+        )
+        return Reply(
+            text="".join(b.text for b in r.content if b.type == "text"),
+            stop_reason=r.stop_reason or "",
+            input_tokens=r.usage.input_tokens,
+            output_tokens=r.usage.output_tokens,
+            usd=usd,
+        )
 
     def read(self, items: Sequence[tuple[str, Sequence[str]]]) -> list[Reply]:
         """One reply per (question, chunks), in order. Calls the API only for uncached inputs."""
@@ -226,16 +280,7 @@ class LLMReader:
         todo = sorted(
             {(k, u) for k, u in zip(keys, users, strict=True) if u and k not in self._cache}
         )
-        if todo:
-            with ThreadPoolExecutor(self._workers) as pool:
-                futures = [pool.submit(self._ask, k, u) for k, u in todo]
-                try:
-                    for f in futures:
-                        f.result()
-                except BaseException:
-                    pool.shutdown(cancel_futures=True)
-                    raise
-        empty = Reply(text="", stop_reason="no_context", input_tokens=0, output_tokens=0, usd=0.0)
-        out = [self._cache[k] if u else empty for k, u in zip(keys, users, strict=True)]
+        self._run_all([(k, partial(self._ask, u)) for k, u in todo])
+        out = [self._cache[k] if u else NO_CONTEXT for k, u in zip(keys, users, strict=True)]
         self.answers_usd += sum(r.usd for r in out)
         return out

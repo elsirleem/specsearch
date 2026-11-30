@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import collections
 import json
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
 
 from specsearch.eval.answer_run import (
     Answer,
+    agent_run_dir,
     llm_run_dir,
     load_answers,
     net_score,
@@ -495,6 +497,75 @@ def _cell(text: str) -> str:
     return " ".join(text.split()).replace("|", "\\|")
 
 
+def _wrong_by_field(
+    title: str,
+    systems: tuple[str, str],
+    ids: list[str],
+    info: dict[str, Question],
+    runs: dict[str, dict[str, Answer]],
+    results: Callable[[str, list[str]], list[str]],
+) -> list[str]:
+    """Wrong answers of two systems, counted by vendor and field (every device has its own
+    value, so counting answer texts says little), with the first wrong answer as an example."""
+    first, second = systems
+    wrong: dict[tuple[str, str], dict[str, list[str]]] = collections.defaultdict(
+        lambda: {first: [], second: []}
+    )
+    for s in systems:
+        for i in ids:
+            if results(s, [i]) == ["wrong"]:
+                wrong[(_vendor(info[i]).capitalize(), info[i].field)][s].append(i)
+    out = [
+        title,
+        "",
+        f"| vendor | field | {first} | {second} | example answer | answer key |",
+        "|---|---|---:|---:|---|---|",
+    ]
+    for (v, f), ws in sorted(
+        wrong.items(), key=lambda kv: (-len(kv[1][first]), -len(kv[1][second]), kv[0])
+    ):
+        s = first if ws[first] else second
+        q = info[ws[s][0]]
+        key = f"{q.gold_value:g}" if isinstance(q.gold_value, float) else q.gold_value
+        said = _cell(runs[s][q.question_id].text)
+        said = said if len(said) <= 80 else said[:79] + "…"
+        out.append(
+            f"| {v} | {f} | {len(ws[first])} | {len(ws[second])} | "
+            f"{said} ({s}) | {_cell(f'{key} {q.gold_unit}')} |"
+        )
+    return out
+
+
+def _planned(
+    plan: list[tuple[str, str, str, str]],
+    how_many: str,
+    members: Callable[[str], list[str]],
+    results: Callable[[str, list[str]], list[str]],
+) -> list[str]:
+    """Planned comparisons of correct rates: paired bootstrap by device, Holm across the plan."""
+    res = [
+        paired_bootstrap(
+            [float(o == "correct") for o in results(left, members(name))],
+            [float(o == "correct") for o in results(right, members(name))],
+            [device_of(i) for i in members(name)],
+        )
+        for _, left, right, name in plan
+    ]
+    adj = holm([r["p_value"] for r in res])
+    out = [
+        f"Planned comparisons (correct rate), Holm-adjusted across these {how_many}:",
+        "",
+        "| comparison | A | B | questions | n | difference [95% CI] | p (Holm) |",
+        "|---|---|---|---|---:|---|---:|",
+    ]
+    for (label, left, right, name), r, p in zip(plan, res, adj, strict=True):
+        out.append(
+            f"| {label} | {left} | {right} | {name} | {len(members(name))} | "
+            f"{r['diff']:+.3f} [{r['ci_low']:+.3f}, {r['ci_high']:+.3f}] | {p:.4f} |"
+        )
+    return out
+
+
 def llm_tables(
     corpus: str, split: str, chunker: str, retriever: str, model: str, tests: bool = True
 ) -> list[str]:
@@ -564,55 +635,137 @@ def llm_tables(
             f"B answers {answered['B']:.3f} of them, C {answered['C']:.3f}.",
         ]
 
-    # every device has its own value, so wrong answers are counted by vendor and field
-    wrong: dict[tuple[str, str], dict[str, list[str]]] = collections.defaultdict(
-        lambda: {"C": [], "C-oracle": []}
-    )
-    for s in ("C", "C-oracle"):
-        for i in ids:
-            if results(s, [i]) == ["wrong"]:
-                wrong[(_vendor(info[i]).capitalize(), info[i].field)][s].append(i)
-    out += [
-        "",
+    out += [""] + _wrong_by_field(
         "Wrong answers of the LLM reader, by vendor and field, with the first as an example:",
-        "",
-        "| vendor | field | C | C-oracle | example answer | answer key |",
-        "|---|---|---:|---:|---|---|",
-    ]
-    for (v, f), ws in sorted(
-        wrong.items(), key=lambda kv: (-len(kv[1]["C"]), -len(kv[1]["C-oracle"]), kv[0])
-    ):
-        s = "C" if ws["C"] else "C-oracle"
-        q = info[ws[s][0]]
-        key = f"{q.gold_value:g}" if isinstance(q.gold_value, float) else q.gold_value
-        said = _cell(runs[s][q.question_id].text)
-        said = said if len(said) <= 80 else said[:79] + "…"
-        out.append(
-            f"| {v} | {f} | {len(ws['C'])} | {len(ws['C-oracle'])} | "
-            f"{said} ({s}) | {_cell(f'{key} {q.gold_unit}')} |"
-        )
+        ("C", "C-oracle"),
+        ids,
+        info,
+        runs,
+        results,
+    )
 
     if not tests:
         return out
-    res = [
-        paired_bootstrap(
-            [float(o == "correct") for o in results(left, members(name))],
-            [float(o == "correct") for o in results(right, members(name))],
-            [device_of(i) for i in members(name)],
-        )
-        for _, left, right, name in PLANNED_LLM_COMPARISONS
+    return out + [""] + _planned(PLANNED_LLM_COMPARISONS, "six", members, results)
+
+
+PLANNED_AGENT_COMPARISONS: list[tuple[str, str, str, str]] = [
+    ("D1 agentic reader vs LLM reader", "D", "C", "all answerable"),
+    ("D2 same, Lenovo", "D", "C", "Lenovo"),
+    ("D3 same, other vendors", "D", "C", NOT_COVERED),
+    ("D4 cost of retrieval for the agentic reader", "C-oracle", "D", "all answerable"),
+    ("D5 vendor-independent parser vs agentic reader", "A-generic", "D", "all answerable"),
+]
+"""Fixed in docs/test-plan.md (addendum on an agentic reader) before D answered any question."""
+AGENT_SYSTEMS = ["C", "D", "C-oracle", "A-generic"]
+
+
+def agent_tables(
+    corpus: str, split: str, chunker: str, retriever: str, model: str, tests: bool = True
+) -> list[str]:
+    """The agentic reader (D) beside the LLM reader it starts from (C), C-oracle and a parser."""
+    run_dir = agent_run_dir(corpus, split, chunker, retriever, model)
+    if not (run_dir / "answers.jsonl").exists():
+        return [f"Not run on {split} questions yet (`specsearch agent-answers --split {split}`)."]
+    qset = load_questions(corpus)
+    info = {q.question_id: q for q in qset.questions + qset.out_of_corpus}
+    runs: dict[str, dict[str, Answer]] = collections.defaultdict(dict)
+    for d in (
+        RESULTS_DIR / f"parsers-{corpus}-{split}",
+        llm_run_dir(corpus, split, chunker, retriever, model),
+        run_dir,
+    ):
+        if (d / "answers.jsonl").exists():
+            for a in load_answers(d):
+                runs[a.system][a.question_id] = a
+    missing = [s for s in AGENT_SYSTEMS if not runs[s]]
+    if missing:
+        return [f"D needs the saved runs of {', '.join(missing)} on {split} questions first."]
+    ids = sorted(i for i, a in runs["D"].items() if a.answerable)
+    ooc = sorted(i for i, a in runs["D"].items() if not a.answerable)
+
+    def members(name: str) -> list[str]:
+        return [i for i in ids if name == "all answerable" or name in _groups(info[i])]
+
+    def results(s: str, sel: list[str]) -> list[str]:
+        return [outcome(runs[s][i], float("-inf")) for i in sel]
+
+    cfg = json.loads((run_dir / "config.json").read_text())
+    steps = [json.loads(line) for line in (run_dir / "steps.jsonl").read_text().splitlines()]
+    out = [
+        f"D: `{cfg['model']}`, effort `{cfg['effort']}`, prompt sha256 "
+        f"`{cfg['prompt_sha256'][:12]}`, tools sha256 `{cfg['tools_sha256'][:12]}`, at most "
+        f"{cfg['max_calls']} calls a question; these answers cost "
+        f"${cfg['usd_for_these_answers']:.2f} (all LLM runs ${cfg['usd_all_runs']:.2f} of a "
+        f"${cfg['cap_usd']:.0f} cap). Each cell: correct / wrong; the rest declined. D starts from "
+        "what C is shown and may search and read pages; C-oracle and the parser are given the "
+        "correct document.",
+        "",
+        "| questions | n | " + " | ".join(AGENT_SYSTEMS) + " |",
+        "|---|---:|" + "---:|" * len(AGENT_SYSTEMS),
     ]
-    adj = holm([r["p_value"] for r in res])
+    for name in ["all answerable", COVERED, "Dell", "Lenovo", NOT_COVERED]:
+        sel = members(name)
+        if not sel:
+            continue
+        cells = []
+        for s in AGENT_SYSTEMS:
+            got = results(s, sel)
+            cells.append(
+                f"{got.count('correct') / len(sel):.3f} / {got.count('wrong') / len(sel):.3f}"
+            )
+        out.append(f"| {name} | {len(sel)} | " + " | ".join(cells) + " |")
+    out += ["", "| system | net score, all answerable |", "|---|---:|"]
+    out += [
+        f"| {s} | {net_score([runs[s][i] for i in ids], float('-inf')):+.3f} |"
+        for s in AGENT_SYSTEMS
+    ]
+    if ooc:
+        answered = {s: results(s, ooc).count("wrong") / len(ooc) for s in ("C", "D")}
+        out += [
+            "",
+            f"Questions about devices not in the corpus ({len(ooc)}): any answer is wrong. "
+            f"C answers {answered['C']:.3f} of them, D {answered['D']:.3f}.",
+        ]
+
+    calls = collections.Counter(row["calls"] for row in steps)
+    tools = collections.Counter(t.split(":")[0] for row in steps for t in row["tools"])
+    searched = sum(1 for row in steps if row["tools"])
     out += [
         "",
-        "Planned comparisons (correct rate), Holm-adjusted across these six:",
+        f"How D worked, over all {len(steps)} questions: it used a tool on {searched} "
+        f"({searched / len(steps):.1%}), with {tools['search']} searches and "
+        f"{tools['read_page']} page reads; {calls[cfg['max_calls']]} reached the limit of "
+        f"{cfg['max_calls']} calls. Mean calls a question: "
+        f"{sum(r['calls'] for r in steps) / len(steps):.2f}.",
         "",
-        "| comparison | A | B | questions | n | difference [95% CI] | p (Holm) |",
-        "|---|---|---|---|---:|---|---:|",
+        "| API calls | " + " | ".join(str(n) for n in sorted(calls)) + " |",
+        "|---|" + "---:|" * len(calls),
+        "| questions | " + " | ".join(str(calls[n]) for n in sorted(calls)) + " |",
     ]
-    for (label, left, right, name), r, p in zip(PLANNED_LLM_COMPARISONS, res, adj, strict=True):
+
+    names = {"correct": "correct", "wrong": "wrong", "abstain": "declined"}
+    moved = collections.Counter((results("C", [i])[0], results("D", [i])[0]) for i in ids)
+    out += [
+        "",
+        "Answerable questions by what C did (rows) and what D did (columns):",
+        "",
+        "| C \\ D | " + " | ".join(names.values()) + " |",
+        "|---|---:|---:|---:|",
+    ]
+    for c_out, c_name in names.items():
         out.append(
-            f"| {label} | {left} | {right} | {name} | {len(members(name))} | "
-            f"{r['diff']:+.3f} [{r['ci_low']:+.3f}, {r['ci_high']:+.3f}] | {p:.4f} |"
+            f"| {c_name} | " + " | ".join(str(moved[(c_out, d_out)]) for d_out in names) + " |"
         )
-    return out
+
+    out += [""] + _wrong_by_field(
+        "Wrong answers of the agentic reader, by vendor and field, beside the LLM reader's:",
+        ("D", "C"),
+        ids,
+        info,
+        runs,
+        results,
+    )
+    if not tests:
+        return out
+    return out + [""] + _planned(PLANNED_AGENT_COMPARISONS, "five", members, results)

@@ -160,6 +160,7 @@ specsearch/
     harness.py          runs one retrieval configuration over a split, writes results/
     reader.py           the extractive reader
     llm_reader.py       the LLM reader: prompt, structured output, reply cache, spend cap
+    agent_reader.py     the agentic reader: tools, a bounded loop, the same cache and cap
     answer_run.py       every system answers the same questions
     answers.py          grading: is an answer the same value as the key?
     bootstrap.py        paired bootstrap resampled by device
@@ -168,6 +169,7 @@ specsearch/
     report.py           writes docs/results.md from results/
   demo.py               a synthetic corpus for the offline check
 configs/floors.json     regression floor for the demo; CI fails below it
+Dockerfile              the same environment in a container; documents are mounted, not copied
 data/                   the Boavizta dataset, the question set, the fetch manifest, the hand check
 results/                every saved run: configuration, scores and answers
 docs/                   results.md (generated), test-plan.md, architecture.md
@@ -177,11 +179,12 @@ tests/                  the test suite
 ## Testing
 
 ```bash
-make check      # ruff, mypy, the test suite, and the demo against its regression floor
+make check          # ruff, mypy, the test suite, and the demo against its regression floor
+make docker-check   # the same inside the Docker image
 ```
 
-The suite runs offline: no documents, no model downloads, no network. The LLM reader's tests use
-a fake client, so they need no key and spend nothing. GitHub Actions runs `make check` on every
+The suite runs offline: no documents, no model downloads, no network. The LLM readers' tests use
+fake clients, so they need no key and spend nothing. GitHub Actions runs both checks on every
 push to `main` and every pull request.
 
 ## Reproduce
@@ -198,13 +201,22 @@ python -m specsearch.cli answers   row_header+title rrf-bge+rerank --split dev
 python -m specsearch.cli report
 ```
 
-The LLM reader needs the optional extra and an Anthropic API key, and it costs money (capped at
-$10 across runs in `specsearch/eval/llm_reader.py`):
+The LLM readers need the optional extra and an Anthropic API key, and they cost money (capped at
+$25 across all runs in `specsearch/eval/llm_reader.py`):
 
 ```bash
 pip install -e ".[llm]"
 cp .env.example .env    # then put your key after ANTHROPIC_API_KEY= ; git ignores .env
-python -m specsearch.cli llm-answers --split dev
+python -m specsearch.cli llm-answers   --split dev    # C: reads the retrieved chunks
+python -m specsearch.cli agent-answers --split dev    # D: may also search and read pages
+```
+
+The same in Docker, with the working copy (documents and caches included) mounted:
+
+```bash
+docker build -t specsearch-full --build-arg EXTRAS=dev,embeddings,llm .
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/app --env-file .env \
+    specsearch-full python -m specsearch.cli report
 ```
 
 Link rot means a fresh download will not reproduce the exact corpus. The manifest records what

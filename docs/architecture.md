@@ -89,7 +89,9 @@ corpus are used to check that the system declines.
 ## ADR-11 Documentation and checks
 `docs/results.md` is generated from saved runs and is never edited. CI runs lint, types, tests and
 the offline demo with a regression floor, because documents cannot be redistributed and the full
-evaluation cannot run there.
+evaluation cannot run there. A Dockerfile gives the same environment in a container; CI
+builds the image and runs the same check inside it. Documents are never copied into the image
+(`.dockerignore`): they are mounted at run time.
 
 ## ADR-12 Licences and provenance
 Decision: the code is under the MIT licence, and PyMuPDF (AGPL-3.0) stays. MIT is compatible
@@ -132,3 +134,13 @@ is a later decision. Method and comparisons: test-plan.md, addendum of 30 Novemb
 also records the two revisions made on development runs (a mean rule, then structured output).
 Consequence: on test C is right 92.0% against B's 61.3%, and retrieval is again the larger part
 of what it misses; the vendor-independent parser still beats it (results.md).
+
+## ADR-15 An agentic reader
+Context: with the LLM reader, retrieval is again the larger cost: on test, 106 of the 194
+questions C misses lacked the evidence in its text, and C-oracle is right on 98.2% against C's
+92.0%. Decision: D is C's reader with two tools, `search` (C's retrieval, for a query the model
+writes) and `read_page`, in a loop written by hand and bounded at 6 calls a question. D starts
+from exactly what C is shown, so D minus C is the value of letting the model look further. No
+agent framework: the loop is about 60 lines, every call goes through C's ledger and cache, and
+the tests drive it with a scripted client. The spend cap was raised to $25 by the author.
+Method and comparisons: test-plan.md, addendum on an agentic reader.
