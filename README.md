@@ -71,71 +71,42 @@ against an answer key that neither system sees.
 
 ## Findings
 
-Every number below is in [results.md](docs/results.md), which is generated from saved runs.
+Test set, scored once. Every number is in [results.md](docs/results.md), generated from saved
+runs; intervals are 95% paired bootstrap intervals resampled by device, and p-values are
+Holm-adjusted.
 
-**Retrieval finds the evidence; a small extractive reader cannot read it.** The chosen setup
-(one table row per chunk with the document title, BGE and BM25 fused, then reranked) puts the
-labelled evidence inside the first 4,000 characters for 95.4% of questions [94.3%, 96.5%],
-against 20.1% for the baseline of fixed windows and MiniLM. Yet retrieve-then-read with a small
-extractive reader answers 61.3% correctly and 19.8% wrongly. Of the 944 questions it misses, 834
-(88.3%) had the evidence in front of the reader.
+| Finding | Evidence |
+|---|---|
+| **Retrieval finds the evidence** | Within the first 4,000 characters for 95.4% of questions [94.3, 96.5], against 20.1% for the baseline (fixed windows, MiniLM) |
+| **A small extractive reader cannot read it** | 61.3% right, 19.8% wrong. 834 of its 944 misses had the evidence in front of it: it copies labels ("Location" 78 times, "Unit: kg" 69) instead of the values beside them |
+| **An LLM reader can** | 92.0% right, 1.4% wrong: +30.8 points [26.9, 34.7]. Lenovo goes from 9.0% to 87.3% |
+| **An agent that searches again closes most of the rest** | Run only where the LLM reader declines: 96.6% right, 1.6% wrong, +4.5 points [3.4, 5.6]. Of the 159 questions the reader declined, it answered 110 correctly and 4 wrongly |
+| **A parser still wins, with no per-vendor rules** | The vendor-independent parser (98.7%) is 2.1 points [1.5, 2.9] ahead of the agent; per-vendor rules add nothing (+0.2, p = 0.69) |
+| **A vector database adds nothing at this scale** | pgvector's approximate (HNSW) index costs dense search 3.7 points [2.7, 4.7] and the full pipeline nothing (−0.1, p = 0.53) |
 
-**The extractive reader fails in recognisable ways.** Its most frequent wrong answers, with the
-evidence in front of it, are labels from Lenovo's assumption tables instead of the values beside
-them: "Location" 78 times, "Unit: kg" 69, "Product Lifetime" 36. Asked for a Lenovo report date,
-it answered "August 2012" 23 times: the copyright date of the methodology, from a footnote. Given
-the correct document instead of retrieved text, it does no better on Lenovo (8.7% against 9.0%),
-while on Dell it reaches 99.4%.
+Correct answers by vendor:
 
-**An LLM reader closes most of that gap.** With the same chunks read by Claude Haiku 5.5
-instead, retrieve-then-read answers 92.0% correctly (+30.8 points [26.9, 34.7]) and 1.4%
-wrongly. Lenovo goes from 9.0% to 87.3%. Of its 35 wrong answers, 24 are a figure the
-document does give, but not the one the dataset records: 13 give Google's annual energy at
-115 V where the dataset has 230 V, and 11 give Lenovo's headline footprint where the dataset
-has the mean from its footnote (in one, Lenovo's headline is below its own mean). With this
-reader retrieval is again the larger cost: of the 194 questions it does not answer correctly,
-106 lacked the evidence in the text it was shown, and given the correct document it is right
-98.2% of the time (+6.1 points [4.7, 7.6]). It answers 1.4% of the 635 questions about devices
-outside the corpus, against 2.7% for the extractive reader. The test answers cost $1.64 for
-5,511 calls; $4.21 with the three development runs.
+| | Dell (1,450) | Lenovo (763) | Other six vendors (225) |
+|---|---:|---:|---:|
+| Extractive reader | 96.2% | 9.0% | 13.3% |
+| LLM reader | 97.9% | 87.3% | 70.2% |
+| LLM reader, then agent | 99.3% | 95.2% | 83.6% |
+| Vendor-independent parser | 100% | 100% | 85.8% |
 
-**An agent that searches again closes most of what is left.** Where the LLM reader declines,
-an agent starts again from the same chunks with two tools: a search with a query it writes, and
-a page read. Together they answer 96.6% of test questions correctly and 1.6% wrongly, +4.5
-points over the LLM reader alone [3.4, 5.6]: +7.9 on Lenovo [5.4, 10.6] and +13.3 on the other
-vendors [8.6, 18.6]. Of the 159 questions the LLM reader declined, the agent answered 110
-correctly and 4 wrongly; it used a tool on 608 of the 785 questions it was given, and none hit
-the call limit. Given the correct document, the LLM reader is now only 1.6 points ahead
-[0.9, 2.4]. The agent answers 2.0% of the questions about devices outside the corpus. The test
-answers cost $1.28, the LLM reader's calls included. Offering the tools on every question was
-tried first, on development questions, and rejected: with tools on offer the model skipped the
-rule to give Lenovo's mean far more often ([test plan](docs/test-plan.md)).
+Worth knowing:
 
-**A parser still does better, and on these documents it needs no per-vendor rules.** The
-vendor-independent parser beats retrieve-then-read with the LLM reader by 6.6 points
-[5.2, 8.1], and with the agent by 2.1 points [1.5, 2.9]. Given the correct document as well,
-the LLM reader is 0.5 points behind it; that difference was not tested. The two parsers are not significantly different (+0.2 points,
-p = 0.69). The vendor-independent one goes wrong where vendor knowledge matters: 13 of its 16
-wrong answers are the same Google figure the LLM reader gets wrong. All p-values are
-Holm-adjusted; every comparison with the LLM reader or the agent above has the smallest p-value
-10,000 resamples can show (0.0012 across the six planned for the LLM reader, 0.0010 across the
-five for the agent).
-
-**Where retrieval comes close.** On Dell's single-template reports retrieve-then-read is right
-96.2% of the time with the extractive reader (a gap of 3.8 points [2.5, 5.3] to the parser's
-100%), 97.9% with the LLM reader and 99.3% with the agent. With the extractive reader it falls
-apart on Lenovo (9.0%) and the other vendors (13.3%), where it is wrong more often than right;
-the LLM reader reaches 87.3% and 70.2% there, and the agent 95.2% and 83.6%.
-
-**A vector database adds nothing at this scale, and its approximate index is not free.** The
-same BGE embeddings were searched in Postgres with pgvector. Searched exactly, it finds what the
-in-memory search finds (92.7% for both). With pgvector's HNSW index at its default settings,
-dense search alone loses 3.7 points [2.7, 4.7]; inside the chosen setup the loss disappears
-(−0.1 points [−0.4, +0.2], p = 0.53), because keyword search and the reranker recover what the
-index misses. Searching the index wider (ef_search 1000), chosen because it helped on
-development questions, lost 10.0 points on test [8.6, 11.6]: every run builds a new index, and
-on these near-identical table rows the graph varies from one build to the next more than the
-setting matters. At 11,420 chunks the exact search in memory is the better choice.
+- **Most of the LLM reader's 35 wrong answers follow the dataset's conventions, not misreadings.**
+  13 give Google's energy at 115 V where the dataset has 230 V, and 11 give Lenovo's headline
+  footprint where it has the mean from a footnote. The vendor-independent parser makes the same
+  Google error.
+- **Tools on every question made the model careless.** On development questions it then skipped
+  the rule to give Lenovo's mean, so the agent runs only when the reader declines
+  ([test plan](docs/test-plan.md)).
+- **An HNSW setting chosen on development failed on test.** Searching the index wider
+  (ef_search 1000) lost 10.0 points: on these near-identical table rows, each index build
+  differs more than the setting matters.
+- **Cost:** $1.64 for the LLM reader's test run (5,511 calls) and $1.28 for the agent's, the
+  reader's calls included; $6.54 for all LLM work.
 
 ### What these results do not show
 
