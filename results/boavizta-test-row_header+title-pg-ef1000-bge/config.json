@@ -1,0 +1,11 @@
+{
+  "run_id": "boavizta-test-row_header+title-pg-ef1000-bge",
+  "corpus": "boavizta",
+  "split": "test",
+  "chunker": "row_header+title",
+  "retriever": "pg-ef1000-bge",
+  "top_k": 50,
+  "params": {
+    "budget_chars": 4000
+  }
+}

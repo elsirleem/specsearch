@@ -127,6 +127,16 @@ five for the agent).
 apart on Lenovo (9.0%) and the other vendors (13.3%), where it is wrong more often than right;
 the LLM reader reaches 87.3% and 70.2% there, and the agent 95.2% and 83.6%.
 
+**A vector database adds nothing at this scale, and its approximate index is not free.** The
+same BGE embeddings were searched in Postgres with pgvector. Searched exactly, it finds what the
+in-memory search finds (92.7% for both). With pgvector's HNSW index at its default settings,
+dense search alone loses 3.7 points [2.7, 4.7]; inside the chosen setup the loss disappears
+(−0.1 points [−0.4, +0.2], p = 0.53), because keyword search and the reranker recover what the
+index misses. Searching the index wider (ef_search 1000), chosen because it helped on
+development questions, lost 10.0 points on test [8.6, 11.6]: every run builds a new index, and
+on these near-identical table rows the graph varies from one build to the next more than the
+setting matters. At 11,420 chunks the exact search in memory is the better choice.
+
 ### What these results do not show
 
 - **The answer key favours parsers that read labels.** A value becomes a question only if it
@@ -144,6 +154,9 @@ the LLM reader reaches 87.3% and 70.2% there, and the agent 95.2% and 83.6%.
   percentile, which both parsers already apply, and structured output so that no explanation
   sits beside the value. The changes and the reasons are in the
   [test plan](docs/test-plan.md) addendum. One model at one effort level was tried.
+- **Each vector-database result is one index build.** The HNSW graph differs between builds,
+  so another build would give other figures; the settings were fixed, or chosen on
+  development questions, before the single test run.
 - **The agent was added after the LLM reader's test scores were seen,** and changed twice on
   development questions: a sentence removed from its prompt, then the switch to escalation,
   once a small test showed that tools on every question made the model skip the mean rule. The
@@ -161,6 +174,7 @@ The full record, with context and consequences, is in [architecture.md](docs/arc
 | Primary metric: evidence within 4,000 characters, not within k chunks | Equal k favours long chunks; a character budget is what a reader is actually given |
 | One table row per chunk, with the document title | Keeps a label beside its value, and names the device on every chunk |
 | Hybrid search (BM25 and BGE, fused, reranked) | Keyword search matches model names and numbers; embeddings match paraphrase |
+| Exact search in memory, not a vector database | At 11,420 chunks it is fast enough, and pgvector's approximate index lost 3.7 points on its own (measured) |
 | Declining is scored (+1 right, −1 wrong, 0 declined) | A wrong figure is worse than no figure |
 | Paired bootstrap resampled by device, Holm-adjusted | Questions cluster by device, and there are many planned comparisons |
 | The LLM reader reads the same chunks as the extractive one | The difference between them is the reader and nothing else |

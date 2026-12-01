@@ -62,8 +62,12 @@ exact search; reciprocal rank fusion. Planned choice: BGE plus keyword
 fusion, reranked by a cross-encoder, selected on development. On test the reranker gave no
 significant gain over the same fusion without it, for about 140 ms per query, so running without
 it is the suggested practical choice (made after seeing test results).
-Alternatives considered and rejected: larger embedding models (not measured), pgvector (the index
-fits in memory; a database adds no capability yet).
+Alternatives considered and rejected: larger embedding models (not measured), and pgvector, first
+because the index fits in memory, then by measurement (test-plan.md, addendum of 1 December).
+Searched exactly, pgvector returns what the in-memory search does. Its HNSW index at default
+settings costs dense search alone 3.7 points on test and the chosen setup nothing measurable;
+a wider search chosen on development lost 10.0 points on test, because on this corpus the
+graph varies more between builds than the setting matters. Exact search in memory stays.
 
 ## ADR-8 Answers: two systems on the same questions
 A: the structured parser, records in SQLite, answered by lookup. B: retrieve, then read with a
